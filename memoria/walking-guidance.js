@@ -1,20 +1,34 @@
-import { createLocationSession } from './location-session.js?v=43';
-import { createRouteProgress, GUIDANCE_CONFIG, locationSample } from './guidance.js?v=41';
-import { validCoordinate, distanceBetween } from './routing.js?v=41';
+import { createLocationSession } from './location-session.js?v=45';
+import { createRouteProgress, GUIDANCE_CONFIG, locationSample } from './guidance.js?v=45';
+import { validCoordinate, distanceBetween } from './routing.js?v=45';
 
 export function createWalkingGuidance({
   container, places, router, getMap, getLeaflet, getRoute, installRoute, drawProgress,
   onStep, onOverview, onCompact, onChoosePlace, onManual, isActive,
 }) {
   const q = selector => container.querySelector(selector);
-  const sheet = q('.atlas-sheet'), header = q('.atlas-header');
+  const sheet = q('.atlas-sheet');
   container.insertAdjacentHTML('beforeend', `
+    <div id="guidanceInstruction" class="guidance-instruction" hidden>
+      <span id="maneuverIcon" aria-hidden="true"></span>
+      <div><strong id="maneuverDistance"></strong><span id="maneuverText" aria-live="polite"></span></div>
+    </div>
     <section id="guidancePanel" class="guidance-panel" hidden aria-labelledby="guidanceHeading" data-no-swipe>
-      <h2 id="guidanceHeading" tabindex="-1">Guidage piéton</h2>
+      <h2 class="sr-only" id="guidanceHeading" tabindex="-1">Guidage piéton</h2>
       <div id="guidanceLive" hidden>
-        <p id="guidanceTarget"></p><p id="guidanceEstimate" class="guidance-estimate" aria-live="off">En attente d’une position récente…</p>
-        <p id="guidanceAccuracy" class="small-note" aria-live="off"></p>
+        <p id="guidanceEstimate" class="guidance-estimate" aria-live="off"></p>
+        <p id="guidanceTarget"></p>
         <p id="guidanceNotice" role="status"></p>
+        <button id="guidanceRecalculate" type="button" hidden>Recalculer le trajet</button>
+        <button id="guidanceResume" type="button" hidden>Reprendre le guidage</button>
+        <button id="guidanceOpenStep" class="primary" type="button" hidden>Ouvrir l’étape</button>
+        <div class="guidance-actions">
+          <button id="guidanceRecenter" type="button" aria-label="Recentrer sur moi">Recentrer</button>
+          <button id="guidanceOverview" type="button">Vue d’ensemble</button>
+          <button id="guidanceStop" type="button">Arrêter</button>
+        </div>
+        <details id="guidanceOptions"><summary>Détails et options</summary>
+        <p id="guidanceAccuracy" aria-live="off"></p>
         <div id="guidancePermissionHelp" class="small-note" hidden tabindex="-1">
           <strong>Vérifiez l’accès à la position pour ce site</strong>
           <p>Dans les autorisations de ce site, autorisez la localisation. Vérifiez aussi que votre navigateur a accès à la localisation dans les réglages du téléphone.</p>
@@ -23,42 +37,41 @@ export function createWalkingGuidance({
         <div id="guidanceFallback" hidden>
           <p>Vous pouvez aussi ouvrir le trajet dans Google Maps ou préparer un départ sans GPS.</p>
           <a id="guidanceExternal" class="text-button" target="_blank" rel="noopener noreferrer">Continuer dans Google Maps ↗</a>
-          <button id="prepareWalking" class="text-button" type="button">Préparer sans GPS</button>
         </div>
-        <div class="guidance-actions">
-          <button id="guidanceRecenter" type="button" aria-label="Recentrer sur moi">Recentrer</button>
-          <button id="guidanceOverview" type="button">Vue d’ensemble</button>
-          <button id="guidanceStop" type="button">Arrêter</button>
-        </div>
-        <div class="guidance-secondary">
-          <button id="guidanceChange" class="text-button" type="button">Changer de lieu</button>
-          <button id="guidanceResume" type="button" hidden>Reprendre le guidage</button>
-          <button id="guidanceReload" type="button" hidden>Actualiser la page</button>
-          <button id="guidanceRecalculate" type="button" hidden>Recalculer le trajet</button>
-          <button id="guidanceOpenStep" class="primary" type="button" hidden>Ouvrir l’étape</button>
-        </div>
-        <p class="guidance-legend small-note">Gris : avancement estimé sur le chemin conseillé. Vert : trajet restant. L’arrivée ne valide pas la visite.</p>
+        <button id="prepareWalking" class="text-button" type="button">Préparer sans GPS</button>
+        <button id="guidanceChange" class="text-button" type="button">Changer de lieu</button>
+        <button id="guidanceReload" type="button" hidden>Actualiser la page</button>
+        </details>
       </div>
     </section>`);
   const panel = q('#guidancePanel'), reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let destination = null, tracker = null, wanted = false, following = false, suspended = false;
   let gpsSession = null, generation = 0, watchdog = null, pending = false, needsRoute = false, lastRecalculation = -Infinity;
   let fix = null, marker = null, circle = null, frame = 0, drawn = null, lastSnapshot = null, announced = '';
-  let mapBound = null, nearStart = [];
+  let displayedFix = null;
+  let mapBound = null, nearStart = [], firstCenter = true, resumeOnVisible = false;
   const metric = value => value >= 1000 ? (value / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' km' : Math.round(value / 5) * 5 + ' m';
   function say(text) {
     if (announced === text) return;
-    announced = text; q('#guidanceNotice').textContent = text; q('#guidanceStatus').textContent = text;
+    announced = text; q('#guidanceNotice').hidden = text.startsWith('Guidage actif') || text === 'Vous êtes à proximité'; q('#guidanceNotice').textContent = text; q('#guidanceStatus').textContent = text;
   }
   function layout(show) {
-    panel.hidden = !show; sheet.hidden = show; header.hidden = show;
+    panel.hidden = !show; sheet.hidden = show; q('#guidanceInstruction').hidden = !show;
+    q('#guidanceOptions').open = false;
+    const messages = [q('#mapStatus'), q('#retryMap')];
+    if (show) q('#guidanceOptions').append(...messages);
+    else sheet.before(...messages);
     container.classList.toggle('is-guiding', show);
     if (show) {
-      onCompact(); sheet.hidden = true; header.hidden = true;
-      q('.atlas-frame').inert = false; q('.atlas-controls').inert = false;
+      onCompact(); sheet.hidden = true;
+      q('.atlas-frame').inert = false;
     }
   }
+  function neutralMarker() {
+    marker?.getElement()?.classList.remove('has-heading');
+  }
   function stopWatch() {
+    neutralMarker();
     gpsSession?.stop(); gpsSession = null; clearInterval(watchdog); watchdog = null; cancelAnimationFrame(frame); frame = 0;
     container.dataset.tracking = 'false';
   }
@@ -72,32 +85,40 @@ export function createWalkingGuidance({
     };
     map.on('dragstart', suspendFollow);
     const el = map.getContainer();
+    el.addEventListener('dblclick', suspendFollow);
     el.addEventListener('wheel', suspendFollow, { passive: true });
     el.addEventListener('keydown', event => { if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-'].includes(event.key)) suspendFollow(); });
     el.addEventListener('touchstart', event => { if (event.touches.length > 1) suspendFollow(); }, { passive: true });
   }
-  function center(point = fix?.coordinates) {
+  function center(point = displayedFix?.coordinates) {
     const map = getMap(), L = getLeaflet();
-    if (!map || !point || !following || !wanted || suspended || !isActive() || !fix || fix.state !== 'ok' || Date.now() - fix.timestamp > GUIDANCE_CONFIG.maxAge) return;
+    if (!map || !point || !following || !wanted || suspended || !isActive() || !fix || fix.state !== 'ok' || Date.now() - displayedFix.timestamp > GUIDANCE_CONFIG.maxAge) return;
+    if (firstCenter) { firstCenter = false; map.setZoom(Math.max(map.getZoom(), 17), { animate:false }); }
     const rect = map.getContainer().getBoundingClientRect(), cover = panel.getBoundingClientRect();
-    // Use the clear area above the bottom panel; desktop leaves its left rail clear.
-    let x = rect.width / 2, y = rect.height / 2;
-    if (cover.width < rect.width * .6 && rect.width >= 900) x = (cover.right - rect.left + rect.width) / 2;
-    else y = (Math.max(50, cover.top - rect.top) + 48) / 2;
+    const top = q('#guidanceInstruction').getBoundingClientRect().bottom;
+    const landscape = cover.left > rect.left + rect.width * .5;
+    const x = landscape ? (cover.left - rect.left) / 2 : rect.width / 2;
+    const y = (top + (landscape ? rect.bottom : cover.top)) / 2 - rect.top;
     const target = map.project([point[1], point[0]], map.getZoom());
     const offset = L.point(x - rect.width / 2, y - rect.height / 2);
-    map.panTo(map.unproject(target.subtract(offset), map.getZoom()), { animate: !reduced.matches, duration: .3 });
+    map.panTo(map.unproject(target.subtract(offset), map.getZoom()), { animate: false });
   }
   function paint(sample) {
     const map = getMap(), L = getLeaflet(); if (!map) return;
+    displayedFix = sample;
     const to = [sample.coordinates[1], sample.coordinates[0]];
     if (!marker) {
       const pane = map.getPane('guidancePosition') || map.createPane('guidancePosition');
       pane.style.zIndex = '625'; pane.style.pointerEvents = 'none';
-      marker = L.circleMarker(to, { pane: 'guidancePosition', radius: 9, color: '#fff', weight: 3, fillColor: '#205e83', fillOpacity: 1, className: 'guidance-user', interactive: false }).addTo(map);
+      marker = L.marker(to, {pane:'guidancePosition', keyboard:false, interactive:false,
+        icon:L.divIcon({className:'guidance-user', iconSize:[22,22], iconAnchor:[11,11]})
+      }).addTo(map);
       circle = L.circle(to, { radius: sample.accuracy, color: '#205e83', weight: 1, fillOpacity: .09, interactive: false, className: 'guidance-accuracy' }).addTo(map);
     }
     cancelAnimationFrame(frame);
+    const dot = marker.getElement();
+    dot.classList.toggle('has-heading', sample.heading != null);
+    if (sample.heading != null) dot.style.setProperty('--heading', sample.heading + 'deg');
     const from = drawn || to, start = performance.now();
     const render = now => {
       const t = reduced.matches ? 1 : Math.min(1, (now - start) / GUIDANCE_CONFIG.interpolationMs);
@@ -111,20 +132,39 @@ export function createWalkingGuidance({
   }
   function preview(position) {
     const sample = locationSample(position);
-    if (!sample.coordinates) return sample;
+    if (sample.state !== 'ok') return sample;
     paint(sample);
     return sample;
   }
+  function instruction(distance, label, symbol) {
+    q('#maneuverDistance').textContent = distance;
+    if (q('#maneuverText').textContent !== label) q('#maneuverText').textContent = label;
+    q('#maneuverIcon').textContent = symbol;
+  }
+  function arrive() {
+    needsRoute = false; stopWatch(); following = false; container.dataset.following = 'false';
+    container.dataset.guidanceState = 'arrived';
+    instruction('Vous êtes à proximité', destination.title, '⚑');
+    say('Vous êtes à proximité'); q('#guidanceEstimate').textContent = 'Guidage terminé';
+    q('#guidanceRecalculate').hidden = true; q('#guidanceOpenStep').hidden = !destination.available;
+  }
   function renderProgress(snapshot) {
     lastSnapshot = snapshot; drawProgress(snapshot);
+    const next = snapshot.maneuver;
+    const modifier = next?.modifier || '';
+    const symbol = next?.type === 'arrive' ? '⚑' : modifier === 'uturn' ? '↶' :
+      modifier.includes('left') ? '↰' : modifier.includes('right') ? '↱' : modifier === 'straight' ? '↑' : '•';
+    instruction(next ? (next.ahead < 3 ? 'Maintenant' : 'Dans ' + metric(next.ahead)) : 'À pied',
+      next?.label || 'Suivez le tracé sur la carte', symbol);
     q('#walkingProgress').hidden = false; q('#walkingProgress').value = snapshot.fraction * 100;
-    q('#guidanceEstimate').textContent = 'Environ ' + Math.max(1, Math.ceil(snapshot.duration / 60)) + ' min · ' + metric(snapshot.distance);
+    q('#guidanceEstimate').textContent = (snapshot.duration < 60 ? '< 1 min' : Math.ceil(snapshot.duration / 60) + ' min') + ' · ' + metric(snapshot.distance);
     container.dataset.routeProgress = snapshot.progress.toFixed(1);
     container.dataset.guidanceState = snapshot.state;
   }
   async function calculateFrom(sample, own) {
     if (pending || own !== generation || !destination) return;
     pending = true; needsRoute = false; lastRecalculation = Date.now();
+    if (!tracker) instruction('À pied', 'Calcul du trajet…', '•');
     say('Calcul de l’itinéraire piéton…'); q('#guidanceRecalculate').hidden = true;
     try {
       const result = await router.calculate(sample.coordinates, destination.coordinates);
@@ -136,45 +176,48 @@ export function createWalkingGuidance({
       center();
     } catch (error) {
       if (own === generation && error.name !== 'AbortError') {
+        if (!tracker) instruction('Trajet indisponible', 'Réessayez le calcul', '•');
         say(navigator.onLine === false ? 'Réseau indisponible. Réessayez le calcul quand la connexion revient.' : (error.message || 'Le calcul a échoué. Réessayez.'));
-        q('#guidanceRecalculate').hidden = false;
+        q('#guidanceRecalculate').hidden = false; q('#guidanceFallback').hidden = false;
       }
     } finally { if (own === generation) pending = false; }
   }
   function accept(position, own) {
     if (own !== generation || !wanted || suspended || document.hidden || !isActive()) return;
     const sample = locationSample(position);
-    if (sample.state === 'stale' || sample.state === 'invalid') { say('Position ancienne ou indisponible. En attente d’une mesure récente.'); return; }
-    fix = sample; paint(sample);
-    if (sample.state === 'imprecise') { nearStart = []; say('Précision insuffisante. La progression reste inchangée.'); return; }
-    center(); q('#guidanceResume').hidden = true;
+    if (sample.state === 'stale' || sample.state === 'invalid') { neutralMarker(); nearStart = []; tracker?.update(position); say('Position ancienne ou indisponible. En attente d’une mesure récente.'); return; }
+    if (fix && sample.timestamp <= fix.timestamp) return;
+    if (fix && sample.timestamp - fix.timestamp > GUIDANCE_CONFIG.maxAge) nearStart = [];
+    fix = sample;
+    if (sample.state === 'ok' && (!tracker || pending)) paint(sample);
+    if (sample.state === 'imprecise') { neutralMarker(); tracker?.update(position); nearStart = []; say('Précision insuffisante. La progression reste inchangée.'); return; }
+    q('#guidanceResume').hidden = true;
     if (needsRoute && sample.accuracy <= GUIDANCE_CONFIG.arrivalAccuracy &&
         distanceBetween(sample.coordinates, destination.coordinates) <= GUIDANCE_CONFIG.arrivalRadius) {
       if (!nearStart.length || sample.timestamp > nearStart.at(-1)) nearStart.push(sample.timestamp);
-      nearStart = nearStart.slice(-GUIDANCE_CONFIG.arrivalFixes);
+      if (nearStart.length > GUIDANCE_CONFIG.arrivalFixes) nearStart.splice(1, 1);
+      center();
       q('#guidanceEstimate').textContent = 'Point à proximité';
       if (nearStart.length >= GUIDANCE_CONFIG.arrivalFixes && nearStart.at(-1) - nearStart[0] >= GUIDANCE_CONFIG.arrivalTime) {
-        needsRoute = false; stopWatch(); following = false; container.dataset.following = 'false';
-        say('Vous êtes à proximité du point'); q('#guidanceOpenStep').hidden = !destination.available;
+        arrive();
       } else say('Vous semblez déjà à proximité. En attente de confirmation GPS.');
       return;
     }
     nearStart = [];
-    if (needsRoute) { calculateFrom(sample, own); return; }
+    if (needsRoute) { center(); return calculateFrom(sample, own); }
     if (pending || !tracker) return;
     const snapshot = tracker.update(position);
     if (['duplicate','stale','invalid'].includes(snapshot.state)) return;
+    if (snapshot.state !== 'jump' && snapshot.state !== 'uncertain') { paint(sample); center(); }
     renderProgress(snapshot);
     if (snapshot.state === 'arrived') {
-      say('Vous êtes à proximité du point');
-      q('#guidanceOpenStep').hidden = !destination?.available;
-      stopWatch(); following = false; container.dataset.following = 'false';
+      arrive();
     } else if (snapshot.state === 'off-route') {
       say('Vous semblez vous éloigner du parcours');
       q('#guidanceRecalculate').hidden = false;
     } else if (snapshot.state === 'jump') {
-      say('Déplacement GPS incohérent. Progression conservée ; vous pouvez recalculer depuis votre position.');
-      q('#guidanceRecalculate').hidden = false;
+      say(snapshot.reacquire ? 'Votre position a changé. Recalculez pour reprendre le trajet.' : 'Déplacement GPS à confirmer.');
+      q('#guidanceRecalculate').hidden = !snapshot.reacquire;
     } else if (snapshot.state === 'uncertain') {
       say('Position à confirmer près du tracé. Progression conservée.');
     } else {
@@ -183,7 +226,7 @@ export function createWalkingGuidance({
     }
   }
   function startWatch() {
-    stopWatch();
+    stopWatch(); displayedFix = null; fix = null; nearStart = [];
     q('#guidancePermissionHelp').hidden = true;
     q('#guidanceResume').hidden = true;
     q('#guidanceResume').textContent = 'Reprendre le guidage';
@@ -192,7 +235,7 @@ export function createWalkingGuidance({
     const policy = document.permissionsPolicy || document.featurePolicy;
     const blocked = policy?.allowsFeature && !policy.allowsFeature('geolocation');
     if (!window.isSecureContext || blocked || !navigator.geolocation) {
-      suspended = true; q('#guidanceResume').hidden = false; q('#guidanceFallback').hidden = false;
+      suspended = true; q('#guidanceOptions').open = true; q('#guidanceResume').hidden = false; q('#guidanceFallback').hidden = false;
       say(!window.isSecureContext ? 'La localisation nécessite une connexion HTTPS. Ouvrez le site avec son adresse sécurisée.' :
         blocked ? 'La localisation est bloquée dans cette fenêtre. Ouvrez le site directement dans Safari.' :
         'Géolocalisation indisponible dans ce navigateur. Le plan reste accessible.');
@@ -208,15 +251,16 @@ export function createWalkingGuidance({
         if (own !== generation) return;
         q('#guidancePermissionHelp').hidden = true;
         q('#guidanceReload').hidden = true;
-        accept(position, own);
+        return accept(position, own);
       },
       onError(error) {
         if (own !== generation || !wanted) return;
         stopWatch(); generation++; router.cancel(); pending = false; suspended = true;
         if (!tracker) needsRoute = true;
         q('#guidanceResume').hidden = false;
-        q('#guidanceFallback').hidden = false;
+        q('#guidanceFallback').hidden = false; q('#guidanceOptions').open = true;
         q('#guidanceResume').textContent = 'Réessayer la géolocalisation';
+        instruction('Guidage en pause', 'Position indisponible', '•');
         if (error?.code === 1) {
           q('#guidancePermissionHelp').hidden = false;
           q('#guidanceReload').hidden = false;
@@ -234,7 +278,7 @@ export function createWalkingGuidance({
     if (!gpsSession?.active) return;
     watchdog = setInterval(() => {
       if (wanted && !suspended && fix && Date.now() - fix.timestamp > GUIDANCE_CONFIG.maxAge) {
-        cancelAnimationFrame(frame);
+        cancelAnimationFrame(frame); neutralMarker();
         say('Position ancienne. La progression est en pause jusqu’à une mesure récente.');
       }
     }, 3000);
@@ -243,13 +287,17 @@ export function createWalkingGuidance({
     if (!existing) destination = places.find(place => place.id === placeId);
     if (!destination || !validCoordinate(destination.coordinates)) { say('Destination sans coordonnées vérifiées. Choisissez un autre lieu.'); return; }
     stopWatch(); generation++; router.cancel(); pending = false; fix = null; nearStart = [];
-    wanted = true; suspended = false; following = true;
+    wanted = true; suspended = false; following = true; resumeOnVisible = false; firstCenter = true;
+    lastSnapshot = null; container.dataset.guidanceState = 'waiting';
+    instruction('À pied', 'Recherche de votre position…', '•');
+    q('#guidanceRecenter').setAttribute('aria-pressed', 'true');
     tracker = existing && getRoute() ? createRouteProgress(getRoute()) : null;
     needsRoute = !tracker;
+    q('#guidanceAccuracy').textContent = '';
     if (tracker) renderProgress(tracker.getState());
-    else { installRoute(null, destination); container.dataset.routeProgress = '0'; q('#guidanceEstimate').textContent = 'En attente d’une position récente…'; }
+    else { installRoute(null, destination); container.dataset.routeProgress = '0'; q('#guidanceEstimate').textContent = 'Durée à estimer'; }
     layout(true); q('#guidanceLive').hidden = false;
-    q('#guidanceTarget').textContent = 'Vers ' + destination.title + (destination.available ? '' : ' · contenu de l’étape en préparation');
+    q('#guidanceTarget').textContent = 'Vers ' + destination.title;
     q('#guidanceExternal').href = 'https://www.google.com/maps/dir/?api=1&destination=' + destination.coordinates[1] + ',' + destination.coordinates[0] + '&travelmode=walking';
     q('#guidanceResume').hidden = true; q('#guidanceOpenStep').hidden = true;
     q('#guidanceRecalculate').hidden = true;
@@ -260,10 +308,11 @@ export function createWalkingGuidance({
     wanted = false; following = false; suspended = false; generation++; router.cancel(); pending = false; needsRoute = false;
     stopWatch(); container.dataset.following = 'false'; layout(false);
     q('#startGuidance').hidden = false; q('#stopGuidance').hidden = true;
+    resumeOnVisible = false;
     if (message) say(message);
   }
   function pause() {
-    if (!wanted) return;
+    if (!wanted || container.dataset.guidanceState === 'arrived') return;
     suspended = true; generation++; router.cancel(); pending = false; stopWatch();
     if (!tracker) needsRoute = true;
     q('#guidanceResume').hidden = false;
@@ -276,26 +325,36 @@ export function createWalkingGuidance({
   q('#guidanceReload').addEventListener('click', () => { stop(''); location.reload(); });
   q('#guidanceResume').addEventListener('click', () => { if (document.hidden || !isActive()) return; fix = null; startWatch(); });
   q('#guidanceRecenter').addEventListener('click', () => {
-    if (!fix || Date.now() - fix.timestamp > GUIDANCE_CONFIG.maxAge) { say('En attente d’une position récente pour vous recentrer.'); return; }
-    following = true; container.dataset.following = 'true'; q('#guidanceRecenter').setAttribute('aria-pressed', 'true'); center();
+    following = true; container.dataset.following = 'true'; q('#guidanceRecenter').setAttribute('aria-pressed','true');
+    if (!fix || fix.state !== 'ok' || Date.now() - fix.timestamp > GUIDANCE_CONFIG.maxAge) { say('En attente d’une position récente pour vous recentrer.'); return; }
+    center();
   });
-  q('#guidanceOverview').addEventListener('click', () => { following = false; container.dataset.following = 'false'; onOverview(); });
+  q('#guidanceOverview').addEventListener('click', () => { following = false; firstCenter = false; container.dataset.following = 'false'; q('#guidanceRecenter').setAttribute('aria-pressed','false'); onOverview(); });
   q('#guidanceRecalculate').addEventListener('click', () => {
     if (pending || suspended) return;
     if (!fix || locationSample({ coords: { longitude: fix.coordinates[0], latitude: fix.coordinates[1], accuracy: fix.accuracy }, timestamp: fix.timestamp }).state !== 'ok') {
       say('Attendez une position récente et précise avant de recalculer.'); return;
     }
     if (Date.now() - lastRecalculation < GUIDANCE_CONFIG.recalculateCooldown) { say('Patientez quelques secondes avant un nouveau calcul.'); return; }
-    tracker = null; installRoute(null, destination); q('#walkingProgress').value = 0; container.dataset.routeProgress = '0';
-    q('#guidanceEstimate').textContent = 'Recalcul en cours…';
+    // Keep the usable route until a replacement has been validated.
     calculateFrom(fix, generation);
   });
   q('#guidanceOpenStep').addEventListener('click', () => { if (!destination?.available) return; stop(''); onStep(destination.id); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-  addEventListener('pagehide', pause);
+  function background() {
+    if (!wanted || suspended || container.dataset.guidanceState === 'arrived') return;
+    resumeOnVisible = true; pause();
+  }
+  function foreground() {
+    if (resumeOnVisible && wanted && isActive() && !document.hidden) {
+      resumeOnVisible = false; startWatch();
+    }
+  }
+  document.addEventListener('visibilitychange', () => document.hidden ? background() : foreground());
+  addEventListener('pagehide', background);
+  addEventListener('pageshow', foreground);
   addEventListener('offline', () => { if (wanted) say('Réseau perdu. Le trajet chargé reste utilisable avec le GPS ; le recalcul attend la connexion.'); });
   const resize = new ResizeObserver(() => { if (wanted && following && fix && !suspended) center(); });
-  resize.observe(panel); resize.observe(container);
+  resize.observe(q('#guidanceInstruction')); resize.observe(panel); resize.observe(container);
   return {
     startTo: placeId => start({ placeId }), stop, pause, preview, recenter: center,
     startExisting() {
@@ -306,6 +365,6 @@ export function createWalkingGuidance({
 
     },
     getState: () => ({ tracking: Boolean(gpsSession?.active), wanted, suspended, following, destination: destination?.id, snapshot: lastSnapshot }),
-    activate() { bindMap(); if (wanted && suspended) say('Guidage en pause. Touchez « Reprendre le guidage » pour obtenir une position récente.'); },
+    activate() { bindMap(); if (wanted && suspended && container.dataset.guidanceState !== 'arrived') say('Guidage en pause. Touchez « Reprendre le guidage » pour obtenir une position récente.'); },
   };
 }

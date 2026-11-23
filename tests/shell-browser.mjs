@@ -281,8 +281,28 @@ try {
   assert.equal(await ev('document.getElementById("cityMap").dataset.following'),'true');
   await ev('new Promise(r=>setTimeout(r,450))');
   assert.ok(await ev('(()=>{const m=document.querySelector(".guidance-user").getBoundingClientRect(),p=document.getElementById("guidancePanel").getBoundingClientRect();return m.bottom<p.top&&m.top>40;})()'),'User marker must be above the sheet');
+  assert.match(await ev('document.getElementById("maneuverText").textContent'),/gauche/);
   await shot('live-guidance');
-  await click('tab-listen');assert.equal(await ev('window.__gpsFixture.cleared'),true);
+  for (const width of [320,390]) {
+    await send('Emulation.setDeviceMetricsOverride',{width,height:width===320?568:844,deviceScaleFactor:1,mobile:true});
+    await ev('new Promise(resolve=>setTimeout(resolve,150))');
+    assert.ok(await ev('(()=>{const r=id=>document.getElementById(id).getBoundingClientRect();return r("guidanceInstruction").bottom<r("guidancePanel").top && r("guidancePanel").bottom<=innerHeight && document.getElementById("guidanceRecenter").offsetHeight>=44 && !document.getElementById("appDock").getClientRects().length;})()'));
+    assert.ok(await ev('(()=>{const credit=document.querySelector(".leaflet-control-attribution a"),r=credit.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===credit;})()'));
+    await shot('guidage-'+width);
+  }
+  await ev('window.__lateWatch=window.__gpsFixture.success;Object.defineProperty(document,"hidden",{configurable:true,value:true});document.dispatchEvent(new Event("visibilitychange"))');
+  assert.equal(await ev('document.getElementById("cityMap").dataset.tracking'),'false');
+  await ev('delete document.hidden;document.dispatchEvent(new Event("visibilitychange"))');
+  await until('document.getElementById("cityMap").dataset.tracking==="true" && !!window.__gpsFixture.success');
+  await ev('window.__offFix=()=>{window.__guidanceNow+=3000;window.__gpsFixture.success({coords:{longitude:9.155,latitude:42.29755,accuracy:5},timestamp:Date.now()});};for(let n=0;n<3;n++)window.__offFix()');
+  await until('!document.getElementById("guidanceRecalculate").hidden');
+  assert.equal(routingCalls,count);
+  await ev('window.__oldPath=document.querySelector(".guidance-route-remaining")');
+  await click('guidanceRecalculate');
+  await until('!window.__oldPath.isConnected && document.querySelectorAll(".guidance-route-remaining").length===1');
+  assert.equal(routingCalls,count+1);
+  assert.equal(await ev('Number(document.getElementById("cityMap").dataset.routeProgress)'),0);
+  await ev('location.hash="#ecouter"');await until('document.getElementById("cityMap").dataset.tracking==="false"');assert.equal(await ev('window.__gpsFixture.cleared'),true);
   await click('tab-route');assert.equal(await ev('document.getElementById("cityMap").dataset.tracking'),'false');
   await click('guidanceResume');await until('document.getElementById("cityMap").dataset.tracking==="true"');
   await click('guidanceStop');
@@ -342,7 +362,8 @@ try {
   const callsAtDestination=routingCalls;
   await click('tab-route');
   await ev('window.__gpsFixture.initial={longitude:9.154278,latitude:42.297500,accuracy:8};document.querySelector(".atlas-list [data-place=iut]").click()');
-  await click('planWalking');
+  await ev('document.querySelector(".sheet-positions [data-position=compact]").click()');
+  await click('guideNext');
   await until('document.getElementById("guidanceNotice").textContent.includes("confirmation GPS")');
   await ev('window.__guidanceNow=Date.now()+5000;Date.now=()=>window.__guidanceNow;window.__gpsFixture.success({coords:window.__gpsFixture.initial,timestamp:Date.now()})');
   assert.equal(await ev('document.getElementById("guidanceOpenStep").hidden'),false);
@@ -486,7 +507,7 @@ try {
     await shot('profile-settings-'+width);
     await click('tab-route');await ev('document.querySelector(".sheet-positions [data-position=compact]").click()');await click('map-reset');await shot('map-'+width);
     assert.ok(await ev('(()=>{const n=document.querySelector(".leaflet-control-attribution a"),r=n.getBoundingClientRect(),h=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return h===n||n.contains(h);})()'),'Cartographic attribution must remain visible and clickable');
-    assert.equal(await ev('document.querySelector(".sheet-handle").getClientRects().length>0'),width<900);
+    assert.equal(await ev('document.querySelector(".sheet-handle").getClientRects().length>0'),true);
   }
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await click('tab-profile');await click('profileSettings-identity');await input('pseudoInput','Brouillon local');await click('tab-home');await click('tab-profile');

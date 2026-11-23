@@ -2,17 +2,21 @@
 
 ## Utilisation
 
-Dans Parcours, toucher le lieu sur la carte ou dans la liste, puis « Y aller ».
-Il n’y a plus de sélection « Point visé » ni d’écran de confirmation intermédiaire.
-Le clic demande une position récente, puis démarre le suivi GPS avec l’autorisation
-du navigateur. Le départ précis est envoyé à l’IGN pour calculer un trajet piéton.
-Aucun historique de positions n’est enregistré.
+Le bouton « Me guider vers le prochain point » lance le guidage vers l’IUT tant que
+ses cinq fiches ne sont pas toutes consultées. Le panneau « Les lieux et options »
+contient la recherche, les fiches et le choix d’un départ manuel. « Y aller » permet
+aussi de choisir explicitement une destination. Avec une autorisation GPS déjà
+accordée, la carte tente d’afficher une position récente dès son ouverture.
 
-Le panneau affiche la destination, la précision reçue, le temps et la distance
-restants. Recentrer réactive le suivi de la carte ; un déplacement manuel ou Vue
-d’ensemble le désactive. Arrêter et Changer de lieu ramènent à la liste.
-Quitter Parcours ou passer en arrière-plan met le guidage en pause. Au retour,
-Reprendre le guidage demande une mesure récente.
+Le bandeau supérieur indique la distance jusqu’à la prochaine manœuvre IGN. Les
+coordonnées de début des instructions sont cherchées dans l’ordre sur la géométrie.
+Le résumé inférieur affiche la durée estimée, la distance restante et la destination.
+En l’absence de manœuvre exploitable, le bandeau invite à suivre le tracé.
+
+Recentrer réactive le suivi. Déplacer la carte ou demander la vue d’ensemble le
+suspend. Arrêter rend la navigation principale accessible. Un changement d’onglet
+de l’application suspend le guidage. Au retour d’arrière-plan, le navigateur
+demande une nouvelle mesure avant de reprendre.
 
 Les lieux physiques IUT et Palazzu peuvent être choisis comme destinations.
 Les contenus du Palazzu sont toujours signalés en préparation : aucune ouverture
@@ -35,7 +39,7 @@ pénalité de distance parcourue évitent de sélectionner une rue parallèle ou
 segment beaucoup plus loin au croisement. Les mesures incohérentes sont ignorées.
 Le retour en arrière doit être confirmé par plusieurs mesures.
 
-La coupure est interpolée au milieu du segment : gris avant la coupure, vert
+La coupure est interpolée au milieu du segment : gris avant la coupure, bleu
 après, sur un contour ivoire. Le gris représente l’avancement estimé sur le
 chemin conseillé, pas un historique du chemin réellement marché.
 
@@ -47,8 +51,8 @@ Le marqueur est interpolé pendant 350 ms entre deux positions reçues, sans
 extrapolation, et respecte la réduction des mouvements.
 
 Un écart durable propose Recalculer le trajet. Ce bouton utilise la dernière
-mesure précise et récente, efface la géométrie précédente puis initialise une
-nouvelle progression sur la réponse IGN. Une erreur reste visible et permet de
+mesure précise et récente, conserve la géométrie affichée pendant le calcul puis installe le nouveau tracé
+et sa progression à réception d’une réponse IGN valide. Une erreur reste visible et permet de
 réessayer ; aucune ligne droite fictive n’est dessinée. Le GPS ne lance pas de
 recalcul à chaque mesure.
 
@@ -111,8 +115,7 @@ Contrôler les zones de sécurité, les crédits, le lecteur audio et l’ouvert
 sur le téléphone utilisé.
 
 Safari peut suspendre la page et le GPS : aucun suivi continu en arrière-plan
-ou écran verrouillé n’est promis. Le retour nécessite une reprise explicite et
-une position récente. Le parcours conseillé ne garantit pas l’accessibilité ni
+ou écran verrouillé n’est promis. Le retour dans la page visible relance l’acquisition d’une position récente. Le parcours conseillé ne garantit pas l’accessibilité ni
 l’absence de fermeture sur place.
 
 Références : [Geolocation watchPosition (MDN)](https://developer.mozilla.org/en-US/docs/Web/API/Geolocation/watchPosition),

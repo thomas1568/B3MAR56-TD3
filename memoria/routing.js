@@ -25,7 +25,13 @@ export function instructionLabel(step) {
   const instruction=step.instruction || {}, type=instruction.type?.replaceAll(' ','_');
   const name=step.attributes?.name;
   const road=typeof name==='string'?name:name?.nom_1_gauche||name?.nom_1_droite||name?.cpx_numero||'';
-  return [labels[type]||'Continuez',modifiers[instruction.modifier]||'',road?'sur '+road:''].filter(Boolean).join(' ');
+  const modifier = instruction.modifier;
+  let action = labels[type] || 'Suivez le tracé';
+  if (modifier === 'uturn') action = 'Faites demi-tour';
+  else if (type === 'turn' && modifier === 'straight') action = 'Continuez tout droit';
+  else if (modifiers[modifier] && type !== 'arrive' && type !== 'depart') action += ' ' + modifiers[modifier];
+  else if (type === 'turn') action = 'Suivez le tracé';
+  return road ? action + ' sur ' + road : action;
 }
 export function parseWalkingRoute(data,start,end) {
   if(data?.error)throw Error('Le service ne trouve pas de trajet piéton entre ces deux points.');
@@ -33,7 +39,7 @@ export function parseWalkingRoute(data,start,end) {
   if(data?.profile!=='pedestrian'||data?.geometry?.type!=='LineString'||!Array.isArray(c)||c.length<2||!c.every(validCoordinate)||!Number.isFinite(data.distance)||data.distance<=0||!Number.isFinite(data.duration)||data.duration<=0||data.distanceUnit!=='meter'||data.timeUnit!=='second')throw Error('La réponse du service ne contient pas un itinéraire piéton exploitable.');
   const startGap=distanceBetween(start,c[0]),endGap=distanceBetween(end,c.at(-1));
   if(startGap>200||endGap>200)throw Error('Le lieu est trop éloigné du réseau piéton connu. Choisissez un autre départ ou vérifiez les accès.');
-  const steps=(data.portions||[]).flatMap(p=>p.steps||[]).filter(s=>Number.isFinite(s.distance)&&s.distance>=0).map(s=>({label:instructionLabel(s),distance:s.distance,coordinate:s.geometry?.coordinates?.[0]}));
+  const steps=(data.portions||[]).flatMap(p=>p.steps||[]).filter(s=>Number.isFinite(s.distance)&&s.distance>=0).map(s=>({label:instructionLabel(s),type:s.instruction?.type,modifier:s.instruction?.modifier,distance:s.distance,coordinate:s.geometry?.coordinates?.[0]}));
   return {coordinates:c,distance:data.distance,duration:data.duration,steps,version:data.resourceVersion||null,startGap,endGap,source:'IGN · BD TOPO®',start:[...start],end:[...end]};
 }
 export function createWalkingRouter({fetcher=globalThis.fetch,config=MAP_CONFIG,now=Date.now}={}) {

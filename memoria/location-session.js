@@ -26,8 +26,9 @@ export function createLocationSession({ geolocation, onPosition, onError }) {
     try {
       geolocation.getCurrentPosition(position => {
         if (!current()) return;
-        receive(position);
-        follow();
+        const ready = onPosition(position);
+        if (ready && typeof ready.then === 'function') ready.then(follow, fail);
+        else follow();
       }, fail, { enableHighAccuracy: false, maximumAge: 0, timeout: 20000 });
     } catch (error) { fail(error); }
   }

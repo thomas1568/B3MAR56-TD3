@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { createRouteProgress, routeGeometry, splitRoute, nextPhysicalStop, GUIDANCE_CONFIG } from '../memoria/guidance.js';
+import { createRouteProgress, routeGeometry, splitRoute, nextPhysicalStop, GUIDANCE_CONFIG, locationSample } from '../memoria/guidance.js';
 import { CORTE_STOPS } from '../content/corte.js';
 const coord = (x,y=0) => [9.15 + x / (111195 * Math.cos(42.3 * Math.PI / 180)), 42.3 + y / 111195];
 const route = { coordinates:[coord(0),coord(100),coord(200),coord(300)],distance:300,duration:270,end:coord(300) };
@@ -76,4 +76,40 @@ test('recalculation starts a fresh geometry and recorded IGN geometry is travers
  const recalculated=createRouteProgress({...route,coordinates:route.coordinates.slice(1),distance:200,duration:180});
  assert.equal(recalculated.getState().progress,0);
  assert.deepEqual(recalculated.getState().remaining[0],route.coordinates[1]);
+});
+
+test('maneuver distance follows the accepted split and switches after the turn',()=>{
+  const steps = [
+    {type:'depart',coordinate:coord(0)},
+    {type:'turn',modifier:'left',label:'Tournez à gauche',coordinate:coord(100)},
+    {type:'arrive',label:'Rejoignez la destination',coordinate:coord(300)}
+  ];
+  const tracker=createRouteProgress({...route,steps});
+  let fix;
+  for(let x=0;x<=80;x+=5) fix=run(tracker,x,100000+x*1000);
+  assert.equal(fix.maneuver.modifier,'left');
+  assert.ok(Math.abs(fix.maneuver.ahead-20)<1);
+  for(let x=85;x<=110;x+=5) fix=run(tracker,x,100000+x*1000);
+  assert.equal(fix.maneuver.type,'arrive');
+  assert.equal(createRouteProgress(route).getState().maneuver,null);
+});
+
+test('1 Hz fixes confirm a persistent deviation and arrival, a single outlier does not',()=>{
+  const tracker=createRouteProgress(route);
+  run(tracker,0,100000);
+  assert.equal(run(tracker,0,101000,5,90).state,'uncertain');
+  for(let t=102000;t<107000;t+=1000) assert.equal(run(tracker,0,t,5,90).state,'uncertain');
+  assert.equal(run(tracker,0,107000,5,90).state,'off-route');
+  const near=createRouteProgress(route);
+  for(let t=110000;t<113000;t+=1000) assert.notEqual(run(near,299,t).state,'arrived');
+  assert.equal(run(near,299,113000).state,'arrived');
+});
+
+test('heading requires a precise fix and a measured walking speed',()=>{
+  const fix=position(coord(0),100000,6);
+  Object.assign(fix.coords,{heading:0,speed:1.2});
+  assert.equal(locationSample(fix,100000).heading,0);
+  for(const change of [{speed:0},{speed:null},{heading:NaN},{accuracy:30}]) {
+    assert.equal(locationSample({...fix,coords:{...fix.coords,...change}},100000).heading,null);
+  }
 });

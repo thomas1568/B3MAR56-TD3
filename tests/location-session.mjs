@@ -47,3 +47,20 @@ test('synchronous browser failure cannot leak a watcher',()=>{
   f.geolocation.getCurrentPosition=()=>{throw new DOMException('Blocked','SecurityError');};
   f.session.start();assert.equal(f.errors.at(-1).code,1);
 });
+
+test('continuous tracking waits for the initial route and stays stopped if cancelled during calculation',async()=>{
+  let resolveRoute, watches=0;
+  const geolocation={
+    getCurrentPosition: receive=>receive({}),
+    watchPosition: ()=>++watches,
+    clearWatch: ()=>{}
+  };
+  const session=createLocationSession({geolocation,onPosition:()=>new Promise(resolve=>{resolveRoute=resolve;}),onError:assert.fail});
+  session.start();
+  assert.equal(watches,0);
+  session.stop(); resolveRoute(); await Promise.resolve();
+  assert.equal(watches,0);
+  session.start(); resolveRoute(); await Promise.resolve();
+  assert.equal(watches,1);
+  session.stop();
+});

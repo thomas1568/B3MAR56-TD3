@@ -9,7 +9,7 @@ import { AVATARS, renderAvatar } from './avatars.js?v=33';
 import { createTabNavigation } from './navigation.js?v=33';
 import { cropGeometry, zoomCrop } from './photo-crop.js?v=33';
 import { CORTE_PHOTOS, IUT_PHOTO, photoVariants } from '../content/corte.js?v=33';
-import { createImmersiveMap } from './immersive-map.js?v=44';
+import { createImmersiveMap } from './immersive-map.js?v=45';
 
 import { createPageMotion } from './motion.js?v=37';
 
@@ -243,6 +243,7 @@ export function createShell(experience, step) {
     el('resumeCard').hidden = !progress.started;
     el('heroActionLabel').textContent = progress.started ? 'Reprendre' : 'Commencer';
     el('resumeDescription').textContent = `L’IUT de Corse · ${count} repère${count === 1 ? '' : 's'} consulté${count === 1 ? '' : 's'} sur 5.`;
+    cityMap?.updateNext(step.points.every(point => progress.visited.includes(point.id)) ? ['iut'] : []);
     el('routeCount').textContent = count + ' / 5'; el('resumeProgress').value = count; el('routeProgress').value = count;
     el('routeDescription').textContent = progress.started ? 'Reprenez les fiches déjà découvertes ou ouvrez un nouveau repère.' : 'Votre découverte commence sur le campus Grimaldi.';
     el('routeStartButton').firstChild.textContent = progress.started ? 'Reprendre l’étape ' : 'Découvrir l’étape ';
