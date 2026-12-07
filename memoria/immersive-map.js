@@ -17,7 +17,6 @@ export function createImmersiveMap(container,{onStep,onComing,onSelection=()=>{}
   container.innerHTML=`
     <div id="walkingMap" class="atlas-frame" role="region" aria-label="Carte de Corte et itinéraire piéton"></div>
     <h1 id="routeTitle" class="sr-only" tabindex="-1">Parcours</h1>
-    <div class="atlas-controls" role="group" aria-label="Commandes du plan"><button id="map-in" type="button" aria-label="Agrandir la carte">+</button><button id="map-out" type="button" aria-label="Réduire la carte">−</button><button id="map-reset" type="button" aria-label="Recentrer sur le parcours">${icon('fit')}</button><button id="map-locate" type="button" aria-label="Utiliser ma position sur la carte">${icon('pin')}</button></div>
     <p id="mapStatus" class="map-feedback" role="status">Le plan se chargera à l’ouverture du parcours.</p>
     <aside class="atlas-sheet" data-position="compact" aria-labelledby="sheetTitle" data-no-swipe>
       <button id="guideNext" class="primary" type="button">${icon('route')} Guider</button>
@@ -97,7 +96,7 @@ export function createImmersiveMap(container,{onStep,onComing,onSelection=()=>{}
     q('.sheet-handle').setAttribute('aria-expanded',String(next!=='compact'));q('.sheet-close').hidden=next==='compact';
     q('.atlas-list-view').hidden=next==='detail';q('.atlas-detail').hidden=next!=='detail'||planner;q('.walking-planner').hidden=next!=='detail'||!planner;
     const cover=!desktop.matches&&next==='detail';
-    q('.atlas-controls').inert=!desktop.matches&&next!=='compact';q('.atlas-frame').inert=cover;
+    q('.atlas-frame').inert=cover;
     for(const m of markers.values())if(m.getElement())m.getElement().tabIndex=!desktop.matches&&next!=='compact'?-1:0;
     sheet.style.removeProperty('--drag-offset');sheet.classList.remove('is-dragging');
     if(focus)(planner?q('#walkingTitle'):next==='detail'?q('#mapPlaceTitle'):q('.atlas-list button'))?.focus({preventScroll:true});
@@ -230,7 +229,6 @@ export function createImmersiveMap(container,{onStep,onComing,onSelection=()=>{}
       loaded=true;if(route)drawRoute(route);fit();q('#mapStatus').textContent='';setPosition(position);
     }catch(error){q('#mapStatus').textContent=error.message;q('#retryMap').hidden=false;setPosition('list');}finally{loading=null;}})();return loading;
   }
-  q('#map-in').addEventListener('click',()=>map?.zoomIn());q('#map-out').addEventListener('click',()=>map?.zoomOut());q('#map-reset').addEventListener('click',()=>{if(guidance.getState().wanted)q('#guidanceOverview').click();else fit();});
   q('#retryMap').addEventListener('click',()=>{if(map){tileErrors=0;tileLayer?.redraw();q('#retryMap').hidden=true;q('#baseMapStatus').textContent='Rechargement du fond…';}else load();});
   function clearRoute(){
     requestId++;router.cancel();route=null;
@@ -269,7 +267,6 @@ export function createImmersiveMap(container,{onStep,onComing,onSelection=()=>{}
     return sample;
   }
   function locate(){if(!navigator.geolocation)return Promise.reject(Error('La géolocalisation est indisponible. Choisissez un départ manuellement.'));return new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(p=>{const sample=updateLocation(p);if(sample.state==='stale'||sample.state==='invalid'||sample.state==='imprecise'){reject(Error('Position ancienne ou trop imprécise. Attendez une mesure récente.'));return;}resolve(sample.coordinates);},e=>reject(Error(e.code===1?'Position refusée. Autorisez la localisation dans les autorisations de ce site et les réglages du navigateur sur votre téléphone, puis touchez à nouveau le bouton de localisation. Vous pouvez aussi choisir un départ manuel.':'Position indisponible. Choisissez un départ manuellement.')),{enableHighAccuracy:true,timeout:12000,maximumAge:15000}));}
-  q('#map-locate').addEventListener('click',async()=>{q('#mapStatus').textContent='Recherche de votre position…';try{const p=await locate();map?.setView(latlng(p),17,{animate:false});q('#mapStatus').textContent='Votre position est affichée.';}catch(e){q('#mapStatus').textContent=e.message;}});
   function openPlanner(){if(!selected)select('iut',{open:false});planner=true;q('#walkingDestination').textContent='Arrivée · '+selected.title;q('#walkingStart').value=MAP_PLACES.find(p=>p.id!==selected.id&&p.kind==='step')?.id||'custom';q('#customStartFields').hidden=true;setPosition('detail',{focus:true});q('.sheet-content').scrollTop=0;}
   let nextPlace = null;
   function updateNext(completedIds) {

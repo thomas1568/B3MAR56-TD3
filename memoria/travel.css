@@ -190,11 +190,6 @@ a.destination-card .card-symbol .icon { transform:rotate(-40deg); }
 .map-city-picker .icon { display:block; flex:none; width:20px; height:20px; }
 #cityMap .atlas-sheet { border-color:#f5f1e9b5; border-radius:24px; background:#f5f1e9f5; box-shadow:0 12px 32px #273b3140; }
 #cityMap .atlas-sheet .primary { background:var(--forest); color:var(--ivory); }
-#cityMap .atlas-controls {
-  right:var(--map-edge); padding:3px; border:1px solid #f5f1e982; background:#273b31e8;
-  border-radius:24px; box-shadow:0 3px 14px #273b3126; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
-}
-#cityMap .atlas-controls button:hover,#cityMap .atlas-controls button:focus-visible { background:var(--forest); }
 #cityMap .atlas-sheet[data-position=compact] {
   inset:auto auto calc(var(--dock-clearance) - 8px) 50%; transform:translate(-50%,var(--drag-offset,0px));
   width:max-content; max-width:calc(100% - 24px); display:flex; flex-direction:row-reverse; gap:4px;
@@ -223,7 +218,6 @@ a.destination-card .card-symbol .icon { transform:rotate(-40deg); }
 #cityMap.is-guiding .atlas-frame .leaflet-bottom.leaflet-right {
   top:env(safe-area-inset-top,0px); bottom:auto;
 }
-#cityMap .atlas-controls button { color:#f5f1e9; }
 #cityMap .atlas-search { background:var(--forest-deep); }
 #cityMap .atlas-marker {
   width:38px; height:38px; margin:5px; background:var(--forest); border:2px solid var(--ivory);

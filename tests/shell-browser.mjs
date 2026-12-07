@@ -233,7 +233,12 @@ try {
   const panY=await ev('document.querySelector(".atlas-sheet").getBoundingClientRect().top-35');
   await drag({x:100,y:panY},{x:150,y:panY+10});
   assert.notEqual(await ev('document.getElementById("map-stop-palazzu").getBoundingClientRect().x'),markerBefore);
-  await click('map-reset');
+  assert.equal(await ev('document.querySelectorAll(".atlas-controls, .leaflet-control-zoom").length'),0);
+  const tileLevel=()=>ev('document.querySelector(".leaflet-tile")?.src.match(/tiles\\/(\\d+)/)?.[1]');
+  const zoomBefore=await tileLevel();
+  assert.ok(zoomBefore);
+  await send('Input.dispatchMouseEvent',{type:'mouseWheel',x:120,y:panY,deltaX:0,deltaY:-180});
+  await until(`[...document.querySelectorAll('.leaflet-tile')].some(tile=>Number(tile.src.split('/').at(-3))>${Number(zoomBefore)})`);
   // Expand the sheet and choose a fixed destination from the keyboard-accessible list.
   await ev('document.querySelector(".sheet-positions [data-position=list]").click()');
   await ev('document.querySelector(".atlas-list [data-place=iut]").click()');
@@ -480,7 +485,7 @@ try {
     await input('pseudoInput','Lisandra Corti');
     await click('profileSettingsBack');
     await shot('profile-settings-'+width);
-    await click('tab-route');await ev('document.querySelector(".sheet-positions [data-position=compact]").click()');await click('map-reset');await shot('map-'+width);
+    await click('tab-route');await ev('document.querySelector(".sheet-positions [data-position=compact]").click()');await shot('map-'+width);
     assert.equal(await ev(`(() => {
       const badge = document.querySelector('.map-city-picker');
       const box = badge.getBoundingClientRect();

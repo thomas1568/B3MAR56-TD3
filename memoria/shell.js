@@ -1,5 +1,5 @@
 import { CITIES, findCity } from '../content/cities.js?v=51';
-import { cityCards, cityDetail, cityURL, walkDetail, walkURL, createCoastalMap } from './destinations.js?v=54';
+import { cityCards, cityDetail, cityURL, walkDetail, walkURL, createCoastalMap } from './destinations.js?v=55';
 import { createAvatarPicker } from './avatar-picker.js?v=1';
 import { createStackPanel } from './stack-panel.js?v=1';
 import { createProfileDropdown } from './profile-dropdown.js?v=2';
@@ -8,7 +8,7 @@ import { AVATARS, renderAvatar } from './avatars.js?v=33';
 import { createTabNavigation } from './navigation.js?v=33';
 import { cropGeometry, zoomCrop } from './photo-crop.js?v=33';
 import { CORTE_PHOTOS } from '../content/corte.js?v=33';
-import { createImmersiveMap } from './immersive-map.js?v=54';
+import { createImmersiveMap } from './immersive-map.js?v=55';
 
 import { createPageMotion } from './motion.js?v=46';
 

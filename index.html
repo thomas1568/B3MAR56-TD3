@@ -9,9 +9,9 @@
 <link rel="stylesheet" href="main.css?v=48">
 <link rel="stylesheet" href="memoria/shell.css?v=48">
 <link rel="stylesheet" href="memoria/experience.css?v=46">
-<link rel="stylesheet" href="memoria/city.css?v=46">
+<link rel="stylesheet" href="memoria/city.css?v=55">
 <link rel="stylesheet" href="memoria/ar.css?v=48">
-<link rel="stylesheet" href="memoria/travel.css?v=54">
+<link rel="stylesheet" href="memoria/travel.css?v=55">
 <script type="importmap">
 {"imports":{"three":"./build/three.module.js","three/addons/":"./jsm/"}}
 </script>
@@ -130,7 +130,7 @@
   var deadline = setTimeout(function () { if (!document.getElementById('appView')) recover(false); }, 5000);
   document.addEventListener('memoria:intro-end', function () { if (!document.getElementById('appView')) recover(false); });
   document.getElementById('startupRetry').addEventListener('click', function () { location.reload(); });
-  import('./main.js?v=54').then(function () {
+  import('./main.js?v=55').then(function () {
     clearTimeout(deadline);
     fallback.hidden = true;
   }).catch(function (error) {
