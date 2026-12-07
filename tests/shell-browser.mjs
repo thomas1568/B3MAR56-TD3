@@ -94,7 +94,24 @@ try {
     await until('!document.getElementById("onboardingStatus").textContent.includes("Préparation")'); await until('document.getElementById("appIntro").hidden'); };
   await send('Runtime.enable'); await send('Page.enable');
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true}); await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
-  await nav(); await shot('welcome-mobile');
+  async function clickSelector(selector) {
+    await ev(`(()=>{const target=document.querySelector(${JSON.stringify(selector)});target.id="travelTestAction";target.scrollIntoView({block:"center",behavior:"instant"});})()`);
+    try { await click('travelTestAction'); }
+    finally { await ev('document.getElementById("travelTestAction")?.removeAttribute("id")'); }
+  }
+  async function openProfile() {
+    await click('tab-home'); await ev('document.getElementById("appView").scrollTo({top:0,behavior:"instant"})');
+    await click('headerProfile'); await click('profileMenuProfile');
+  }
+  async function openListen() {
+    await click('tab-home'); await clickSelector('.home-tools a[href="#ecouter"]');
+  }
+  async function openCorti() {
+    await click('tab-explore'); await clickSelector('#page-explore [data-city=corti]');
+    await until('document.getElementById("appView").dataset.screen==="city"');
+  }
+  async function startCorti() { await openCorti(); await clickSelector('#cityDetail .start-walk'); }
+  await nav(); await openProfile(); await shot('welcome-mobile');
   await click('signupButton'); assert.equal(await ev('document.getElementById("onboardingSetup").hidden'),false);
   assert.equal(await ev('getComputedStyle(document.getElementById("pseudoInput")).fontSize'),'16px');
   assert.equal(await ev('document.querySelector("meta[name=viewport]").content.includes("user-scalable=no")'),false);
@@ -116,19 +133,10 @@ try {
   await ev('document.querySelector("[data-avatar=livre]").click()'); await click('saveProfileButton');
   await until('document.getElementById("onboarding").hidden');
   assert.match(await ev('document.getElementById("greeting").textContent'),/Lisandra/);
-  await ev('document.getElementById("greeting").tabIndex=-1;document.getElementById("greeting").focus({preventScroll:true})');
-  assert.equal(await ev('getComputedStyle(document.getElementById("greeting")).outlineStyle'),'none');
-  assert.equal(await ev('document.getElementById("sessionBadge").textContent'),'Mode invité');
-  await until('document.querySelector(".feature-card > img").complete && document.querySelector(".feature-card > img").naturalWidth>100');
-  assert.match(await ev('document.querySelector(".feature-card > img").getAttribute("src")'),/photos\/corte-citadelle/);
-
-  const titleHeight = await ev('document.getElementById("homeTitle").offsetHeight');
-  await until('document.getElementById("homeTitle").dataset.typing==="complete"');
-  assert.equal(await ev('document.querySelector("#homeTitle .typewriter-current").textContent'),'Corte.\nLa mémoire\nà chaque pas.');
-  assert.equal(await ev('document.getElementById("homeTitle").offsetHeight'),titleHeight);
-  assert.equal(await ev('document.querySelector("#homeTitle .typewriter-visual").getAttribute("aria-hidden")'),'true');
-  assert.equal(await ev('document.querySelector("#homeTitle .sr-only").textContent'),'Corte.\nLa mémoire\nà chaque pas.');
-  assert.equal(await ev('document.querySelector("#homeTitle .typewriter-caret").hidden'),true);
+  assert.deepEqual(await ev('[...document.querySelectorAll("#appDock button")].map(b=>b.textContent.trim())'),['Accueil','Carte','Parcourir']);
+  await until('document.querySelector(".island-photo").naturalWidth>100');
+  assert.match(await ev('document.querySelector(".island-photo").getAttribute("src")'),/corti-paysage/);
+  assert.match(await ev('document.getElementById("homeTitle").textContent'),/La Corse,à pied/);
   // Real pointer drags select an arbitrary tab without generating a second click.
   async function drag(from, to, cancel = false) {
     await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[from]});
@@ -136,22 +144,22 @@ try {
     await send('Input.dispatchTouchEvent',{type:cancel?'touchCancel':'touchEnd',touchPoints:[]});
   }
   const tabPoint = id => ev(`(()=>{const r=document.getElementById(${JSON.stringify(id)}).getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()`);
-  await drag(await tabPoint('tab-home'),await tabPoint('tab-profile'));
-  await until('document.getElementById("tab-profile").getAttribute("aria-current")==="page"');
-  await drag(await tabPoint('tab-profile'),await tabPoint('tab-home'));
+  await drag(await tabPoint('tab-home'),await tabPoint('tab-explore'));
+  await until('document.getElementById("tab-explore").getAttribute("aria-current")==="page"');
+  await drag(await tabPoint('tab-explore'),await tabPoint('tab-home'));
   await until('document.getElementById("tab-home").getAttribute("aria-current")==="page"');
-  await drag(await tabPoint('tab-home'),await tabPoint('tab-profile'),true);
+  await drag(await tabPoint('tab-home'),await tabPoint('tab-explore'),true);
   assert.equal(await ev('document.getElementById("tab-home").getAttribute("aria-current")'),'page');
   const heading = await ev('(()=>{const r=document.getElementById("greeting").getBoundingClientRect();return {x:Math.min(270,r.right-20),y:r.y+r.height/2};})()');
   await drag(heading,{x:heading.x-140,y:heading.y+3});
-  await until('document.getElementById("tab-explore").getAttribute("aria-current")==="page"');
+  await until('document.getElementById("tab-route").getAttribute("aria-current")==="page"');
   await click('tab-home');
-  await click('tab-profile'); await shot('profile-mobile'); await click('profileSettings-identity');
+  await openProfile(); await shot('profile-mobile'); await click('profileSettings-identity');
   await ev('document.querySelector("[data-avatar=initiales]").click()'); await until('!document.getElementById("saveProfileButton").disabled');
-  assert.equal(await ev('document.querySelector("#tab-profile .avatar").textContent'),'L');
+  assert.equal(await ev('document.querySelector("#headerProfile .avatar").textContent'),'L');
   await input('pseudoInput','Lisandra Corti'); await click('saveProfileButton');
   await until('document.getElementById("profileMessage").textContent==="Votre profil est enregistré."');
-  assert.equal(await ev('document.querySelector("#tab-profile .avatar").textContent'),'LC');
+  assert.equal(await ev('document.querySelector("#headerProfile .avatar").textContent'),'LC');
   await ev(`(()=>{const dt=new DataTransfer();dt.items.add(new File(['<svg/>'],'test.svg',{type:'image/svg+xml'}));const n=document.getElementById('photoInput');n.files=dt.files;n.dispatchEvent(new Event('change'));})()`);
   assert.match(await ev('document.getElementById("profileMessage").textContent'),/JPEG/);
   async function importPhoto() {
@@ -174,45 +182,39 @@ try {
   }
   await ev('window.createImageBitmap=undefined'); // Also exercise the decoder used on older phones.
   await importPhoto();
-  await until('!!document.querySelector("#tab-profile img")');
-  assert.equal(await ev('document.querySelector("#tab-profile img").src'),await ev('document.querySelector("#headerProfile img").src'));
+  await until('!!document.querySelector("#profileDropdownMenu img")');
+  assert.equal(await ev('document.querySelector("#profileDropdownMenu img").src'),await ev('document.querySelector("#headerProfile img").src'));
   { const loaded = new Promise(resolve => { onLoad = resolve; }); await send('Page.reload'); await loaded; } await until('document.getElementById("onboarding")?.hidden && document.getElementById("appIntro").hidden');
   assert.match(await ev('document.getElementById("greeting").textContent'),/Lisandra Corti/);
   assert.equal(await ev('document.activeElement.id'),'profileTitle');
   assert.equal(await ev('getComputedStyle(document.getElementById("greeting")).outlineStyle'),'none');
-  assert.ok(await ev('!!document.querySelector("#tab-profile img")'));
+  assert.ok(await ev('!!document.querySelector("#profileDropdownMenu img")'));
 
-  assert.equal(await ev('document.querySelectorAll("#appDock [data-page]").length'),5);
+  assert.equal(await ev('document.querySelectorAll("#appDock [data-page]").length'),3);
   assert.equal(await ev('document.getElementById("page-profile").hidden'),false);
   await click('tab-home');
   await until('document.getElementById("tab-home").getAttribute("aria-current")==="page"');
   const scroll=await ev('document.getElementById("appView").scrollTop=680;document.getElementById("appView").scrollTop');
-  await until('document.querySelector(".app-header").inert');
-  await shot('home-logo-hidden');
-  await ev('document.getElementById("appView").scrollTop=480');
-  await until('!document.querySelector(".app-header").inert');
-  await ev('document.getElementById("appView").scrollTop=680');
-  await until('document.querySelector(".app-header").inert');
-  assert.match(await ev('document.querySelector("#homePlaces [data-place=iut] img").src'),/iut-corte\.png/);
-  await click('tab-explore');await input('exploreSearch','Palazzu');
+  assert.match(await ev('document.querySelector("#homePlaces [data-city=corti] img").src'),/corti-paysage/);
+  await openCorti(); await input('exploreSearch','Palazzu');
   assert.equal(await ev('document.querySelectorAll("#explorePlaces article").length'),1);
-  await click('tab-home');assert.equal(await ev('document.getElementById("appView").scrollTop'),scroll);
-  await click('tab-explore');assert.equal(await ev('document.getElementById("exploreSearch").value'),'Palazzu');
-  await ev('history.back()');await until('document.getElementById("tab-home").getAttribute("aria-current")==="page"');
-  await ev('history.forward()');await until('document.getElementById("tab-explore").getAttribute("aria-current")==="page"');
+  await click('tab-home'); assert.equal(await ev('document.getElementById("appView").scrollTop'),scroll);
+  await ev('history.back()'); await until('document.getElementById("appView").dataset.screen==="city"');
+  assert.equal(await ev('document.getElementById("exploreSearch").value'),'Palazzu');
   await input('exploreSearch','');
-  // Audio is started by a real user gesture and remains active across the five destinations.
-  await click('tab-listen');
+  await ev('history.forward()'); await until('document.getElementById("appView").dataset.screen==="home"');
+  // Audio is started by a real user gesture and remains active across the app.
+  await openListen();
   await ev('document.querySelector("#listenStories button").id="testPlayStory"');await click('testPlayStory');
   await until('!document.getElementById("audioDock").hidden && !document.getElementById("pauseAudioButton").disabled');
-  await click('tab-profile');assert.equal(await ev('document.getElementById("pauseAudioButton").disabled'),false);
+  await openProfile();assert.equal(await ev('document.getElementById("pauseAudioButton").disabled'),false);
   await click('tab-explore');assert.equal(await ev('document.getElementById("pauseAudioButton").disabled'),false);
   await click('pauseAudioButton');await until('!document.getElementById("resumeAudioButton").hidden');
   await click('resumeAudioButton');
   await click('tab-route');
   await until('!!document.querySelector("#walkingMap .leaflet-map-pane")');
   await until('document.getElementById("map-stop-iut").getClientRects().length>0');
-  assert.equal(await ev('location.hash'),'#parcours');
+  assert.equal(await ev('location.hash'),'#carte');
   assert.ok(await ev('(()=>{const r=document.getElementById("walkingMap").getBoundingClientRect();return r.width===innerWidth&&r.height===innerHeight;})()'));
   // Native dragging opens the three sheet positions; buttons remain an equivalent.
   const settleSheet=()=>ev('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))).then(()=>Promise.all(document.querySelector(".atlas-sheet").getAnimations().map(a=>a.finished.catch(()=>{}))))');
@@ -231,7 +233,7 @@ try {
   await ev('document.querySelector(".sheet-positions [data-position=list]").click()');
   await ev('document.querySelector(".atlas-list [data-place=iut]").click()');
   assert.match(await ev('document.getElementById("mapPlaceTitle").textContent'),/IUT de Corse/);
-  assert.equal(await ev('location.hash'),'#parcours?lieu=iut');
+  assert.equal(await ev('location.hash'),'#carte?lieu=iut');
   assert.equal(await ev('document.getElementById("map-stop-iut").dataset.longitude'),'9.154278');
   await shot('iut-place-mobile');
   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape'});
@@ -254,7 +256,7 @@ try {
   assert.ok(await ev('document.querySelectorAll("#walkingInstructions li").length>3'));
   assert.ok(await ev('!!document.querySelector(".leaflet-overlay-pane path")'));
   await shot('walking-route-mobile');
-  const count=routingCalls;await click('tab-listen');await click('tab-route');
+  const count=routingCalls;await openListen();await click('tab-route');
   assert.equal(routingCalls,count);assert.equal(await ev('document.getElementById("walkingResult").hidden'),false);
   await send('Browser.grantPermissions',{origin:'http://127.0.0.1:'+server.address().port,permissions:['geolocation']});
   await send('Emulation.setGeolocationOverride',{latitude:42.297383,longitude:9.154338,accuracy:8});
@@ -372,7 +374,7 @@ try {
   // A direct hash survives a reload under the GitHub Pages path.
   await click('tab-home');
   await ev('location.hash="#parcours?lieu=fixed-gps"');await until('document.getElementById("mapPlaceTitle").textContent==="IUT de Corse"');
-  assert.equal(await ev('location.hash'),'#parcours?lieu=iut');
+  assert.equal(await ev('location.hash'),'#carte?lieu=iut');
   assert.equal(await ev('document.querySelectorAll(".leaflet-place-icon").length'),2);
   await ev('location.hash="#parcours?lieu=inconnu"');await until('document.getElementById("mapResults").textContent.includes("introuvable")');
   assert.equal(await ev('document.querySelector(".atlas-detail").hidden'),true);
@@ -382,7 +384,7 @@ try {
   await until('document.getElementById("mapPlaceTitle")?.textContent==="Le Palazzu Naziunale"');
   assert.ok(await ev('location.pathname.startsWith("/B3MAR56-TD3/")'));
   assert.equal(await ev('performance.getEntriesByType("resource").some(r=>/three\.module|three\.core|GLTFLoader/.test(r.name))'),false);
-  await click('tab-home');await click('heroAction');await until('!document.getElementById("stepSection").hidden');
+  await click('tab-home');await startCorti();await until('!document.getElementById("stepSection").hidden');
   await until('document.getElementById("arAvailability").textContent.indexOf("Préparation")<0');
   assert.equal(await ev('document.querySelectorAll("#pointList button").length'),5);
   await ev('document.querySelector("#pointList button").click()');await until('!document.getElementById("poiModal").hidden');
@@ -421,56 +423,22 @@ try {
     await click('headerProfile'); await click('tab-home');
     assert.equal(await ev('document.getElementById("profileDropdownMenu").hidden'),true);
 
-    await ev('document.querySelector("#homePlaces .card-stack-next").id="homeStackNext"; document.querySelector("#homePlaces .card-stack-prev").id="homeStackPrevious"');
-    assert.equal(await ev('document.querySelector("#homePlaces .is-top").dataset.place'),'iut');
-    await click('homeStackNext');
-    await until('document.getElementById("homePlaces").dataset.activePlace==="palazzu"');
-    assert.equal(await ev('document.querySelector("#homePlaces [data-place=iut]").inert'),true);
-    assert.equal(await ev('document.querySelectorAll("#explorePlaces .stack-card").length'),0);
-    await send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowLeft',code:'ArrowLeft',windowsVirtualKeyCode:37});
-    await until('document.getElementById("homePlaces").dataset.activePlace==="iut"');
-    await ev('document.querySelector("#homePlaces .is-top .card-visual").scrollIntoView({block:"center",behavior:"instant"})');
-    await ev('Promise.all(document.getAnimations().map(a=>a.finished.catch(()=>{})))');
-    const stackPoint = await ev('(()=>{const r=document.querySelector("#homePlaces .is-top .card-visual").getBoundingClientRect();return {x:r.x+r.width*.75,y:r.y+r.height*.5};})()');
-    await drag(stackPoint,{x:stackPoint.x-110,y:stackPoint.y});
-    await until('document.getElementById("homePlaces").dataset.activePlace==="palazzu"');
-    assert.equal(await ev('document.getElementById("tab-home").getAttribute("aria-current")'),'page');
-    await ev('Promise.all(document.getAnimations().map(a=>a.finished.catch(()=>{})))');
-    await shot('home-card-stack-'+width);
-    await ev('document.getElementById("homeStackPrevious").scrollIntoView({block:"center",behavior:"instant"})');
-    await click('homeStackPrevious');
-    await until('document.getElementById("homePlaces").dataset.activePlace==="iut"');
-
     await click('tab-explore');
-    await ev('document.querySelector("#explorePlaces .carousel-next").id="exploreNext";document.querySelector("#explorePlaces .carousel-prev").id="explorePrevious"');
-    await until('document.getElementById("explorePlaces").dataset.activePlace==="iut"');
-    await click('exploreNext');
-    await until('document.getElementById("explorePlaces").dataset.activePlace==="palazzu"');
-    assert.equal(await ev('document.querySelector("#explorePlaces .carousel-next").getAttribute("aria-disabled")'),'true');
-    await ev('document.querySelector("#explorePlaces .carousel-viewport").focus({preventScroll:true})');
-    await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Home',code:'Home',windowsVirtualKeyCode:36});
-    await until('document.getElementById("explorePlaces").dataset.activePlace==="iut"');
-    await ev('document.querySelector("#explorePlaces .carousel-viewport").scrollLeft=0');
-    await ev('document.querySelector("#explorePlaces .is-current .card-visual").scrollIntoView({block:"center",inline:"center",behavior:"instant"})');
-    const railPoint = await ev('(()=>{const r=document.querySelector("#explorePlaces .is-current .card-visual").getBoundingClientRect();return {x:r.x+r.width*.8,y:r.y+r.height*.5};})()');
-    await drag(railPoint,{x:railPoint.x-220,y:railPoint.y});
-    await until('document.getElementById("explorePlaces").dataset.activePlace==="palazzu"');
-    assert.equal(await ev('document.getElementById("tab-explore").getAttribute("aria-current")'),'page');
-    await shot('explore-carousel-'+width);
-    if (width === 1440) {
-      await ev('document.querySelector("#explorePlaces .carousel-viewport").scrollTo({left:99999,behavior:"instant"})');
-      await ev('document.querySelector("#explorePlaces [data-place=palazzu] .card-visual").scrollIntoView({block:"center",inline:"center",behavior:"instant"})');
-      const mouseStart = await ev('(()=>{const r=document.querySelector("#explorePlaces [data-place=palazzu] .card-visual").getBoundingClientRect();return {x:r.x+r.width*.25,y:r.y+r.height*.5};})()');
-      await send('Input.dispatchMouseEvent',{type:'mousePressed',...mouseStart,button:'left',clickCount:1});
-      for(let n=1;n<=10;n++) {
-        await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:mouseStart.x+n*28,y:mouseStart.y,button:'left',buttons:1});
-        await ev('new Promise(r=>setTimeout(r,16))');
-      }
-      await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:mouseStart.x+280,y:mouseStart.y,button:'left',clickCount:1});
-      await until('document.getElementById("explorePlaces").dataset.activePlace==="iut"');
-      assert.equal(await ev('document.getElementById("tab-explore").getAttribute("aria-current")'),'page');
+    assert.deepEqual(await ev('[...document.querySelectorAll("#page-explore .glass-title")].map(n=>n.textContent)'),['Corti','Aiacciu','Bastìa']);
+    for (const id of ['aiacciu','bastia']) {
+      await clickSelector('#page-explore [data-city='+id+']');
+      await until('document.getElementById("appView").dataset.screen==="city"');
+      assert.equal(await ev('document.querySelectorAll("#cityDetail .travel-photo").length'),2);
+      await clickSelector('#cityDetail .start-walk');
+      await until('location.hash.endsWith("etape=1")');
+      await clickSelector('.walk-controls .start-walk');
+      await until('location.hash.endsWith("etape=2")');
+      await clickSelector('.walk-controls .start-walk');
+      await until('document.getElementById("appView").dataset.screen==="city"');
+      await clickSelector('.city-close');
+      await until('document.getElementById("appView").dataset.screen==="explore"');
     }
-
+    await openCorti();
     await click('filterAvailable');
     assert.equal(await ev('document.querySelectorAll("#explorePlaces article").length'),1);
     assert.equal(await ev('document.querySelector("#explorePlaces .carousel-controls").hidden'),true);
@@ -482,8 +450,8 @@ try {
     assert.equal(await ev('document.getElementById("exploreEmpty").hidden'),false);
     await input('exploreSearch','');
     assert.equal(await ev('document.querySelectorAll("#explorePlaces article").length'),2);
-    assert.equal(await ev('document.querySelectorAll("#homePlaces .stack-card").length'),2);
-    for(const page of ['explore','listen','profile']){await click('tab-'+page);assert.equal(await ev('document.getElementById("appView").scrollWidth>innerWidth'),false);await shot(page+'-'+width);}
+    assert.equal(await ev('document.querySelectorAll("#homePlaces .destination-card").length'),3);
+    for(const page of ['explore','listen','profile']){if(page==='listen')await openListen();else if(page==='profile')await openProfile();else await click('tab-'+page);assert.equal(await ev('document.getElementById("appView").scrollWidth>innerWidth'),false);await shot(page+'-'+width);}
 
     await click('profileSettings-account');
     assert.equal(await ev('document.getElementById("profileSettings").dataset.stackPage'),'account');
@@ -495,7 +463,7 @@ try {
     const settingsPoint = await ev('(()=>{const r=document.querySelector("#profileSettings h2").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()');
     await drag(settingsPoint,{x:settingsPoint.x+75,y:settingsPoint.y});
     assert.equal(await ev('document.getElementById("profileSettings").dataset.stackPage'),'settings');
-    assert.equal(await ev('document.getElementById("tab-profile").getAttribute("aria-current")'),'page');
+    assert.equal(await ev('document.getElementById("appView").dataset.screen'),'profile');
     await click('profileSettings-identity');
     await shot('avatar-picker-'+width);
     await input('pseudoInput','Brouillon panneau');
@@ -510,10 +478,10 @@ try {
     assert.equal(await ev('document.querySelector(".sheet-handle").getClientRects().length>0'),true);
   }
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
-  await click('tab-profile');await click('profileSettings-identity');await input('pseudoInput','Brouillon local');await click('tab-home');await click('tab-profile');
+  await openProfile();await click('profileSettings-identity');await input('pseudoInput','Brouillon local');await click('tab-home');await openProfile();
   assert.equal(await ev('document.getElementById("pseudoInput").value'),'Brouillon local');await input('pseudoInput','Lisandra Corti');await click('saveProfileButton');
   // A separate configured run exercises actual auth/REST/Storage HTTP boundaries.
-  withAuth = true; await ev('localStorage.clear()'); await nav();
+  withAuth = true; await ev('localStorage.clear()'); await nav(); await openProfile();
   await click('createAccountButton'); await input('emailInput','lisandra@example.com'); await input('passwordInput','password-fixture'); await click('authSubmit');
   await until('document.getElementById("authMessage").textContent.includes("messagerie")');
   assert.equal(await ev('document.getElementById("onboardingAuth").hidden'),false);
@@ -523,19 +491,19 @@ try {
   await until('!document.getElementById("onboardingSetup").hidden'); await input('pseudoInput','Mattea');
   await ev('document.querySelector("[data-avatar=riviere]").click()'); await click('saveProfileButton');
   await until('document.getElementById("onboarding").hidden');
-  assert.equal(await ev('document.getElementById("sessionBadge").textContent'),'Profil connecté');
-  await click('tab-profile'); await click('profileSettings-identity'); await importPhoto(); await until('!!document.querySelector("#tab-profile img")');
+  assert.equal(await ev('document.querySelector(".profile-dropdown-status").textContent'),'Compte connecté');
+  await openProfile(); await click('profileSettings-identity'); await importPhoto(); await until('!!document.querySelector("#profileDropdownMenu img")');
   assert.ok(storedProfile.photo_path.startsWith(user.id+'/'));
   await click('tab-route'); await ev('document.querySelector(".sheet-positions [data-position=list]").click()'); await click('routeStartButton'); await ev('document.querySelector("#pointList button").click()');
   await until('!document.getElementById("poiModal").hidden'); await click('closePointButton'); await click('backToApp'); await click('tab-home');
-  await click('tab-profile'); await click('profileSettingsBack'); await click('profileSettings-account'); await click('logoutButton'); await until('!document.getElementById("onboardingWelcome").hidden');
+  await openProfile(); await click('profileSettingsBack'); await click('profileSettings-account'); await click('logoutButton'); await until('!document.getElementById("onboardingWelcome").hidden');
   await click('signinButton'); await input('emailInput','lisandra@example.com'); await input('passwordInput','password-fixture'); await click('authSubmit');
   await until('document.getElementById("onboarding").hidden');
   assert.match(await ev('document.getElementById("greeting").textContent'),/Mattea/);
-  assert.ok(await ev('!!document.querySelector("#tab-profile img")'));
+  assert.ok(await ev('!!document.querySelector("#profileDropdownMenu img")'));
   assert.match(await ev('document.getElementById("resumeDescription").textContent'),/1 repère/);
   assert.ok(calls.includes('/auth/v1/signup') && calls.includes('/rest/v1/memoria_progress'));
-  await click('tab-profile'); await click('profileSettings-identity'); await ev('document.querySelector("[data-avatar=montagne]").click()'); await until('!document.querySelector("#tab-profile img")');
+  await openProfile(); await click('profileSettings-identity'); await ev('document.querySelector("[data-avatar=montagne]").click()'); await until('!document.querySelector("#profileDropdownMenu img")');
   await until('!document.getElementById("saveProfileButton").disabled');
   assert.equal(storedProfile.avatar,'montagne'); assert.equal(storedProfile.photo_path,null);
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
@@ -543,12 +511,12 @@ try {
 
   assert.equal(await ev('getComputedStyle(document.getElementById("appView")).scrollBehavior'),'auto');
   assert.equal(await ev('getComputedStyle(document.querySelector(".nav-active-pill")).transitionDuration'),'0s');
-  await ev('document.getElementById("tab-profile").focus()');
+  await click('tab-explore');
+  await ev('document.getElementById("tab-explore").focus()');
   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowLeft',code:'ArrowLeft'});
-  assert.equal(await ev('document.getElementById("tab-listen").getAttribute("aria-current")'),'page');
-  assert.equal(await ev('document.getElementById("page-listen").getAnimations().length'),0);
-  await ev('document.getElementById("tab-listen").focus()');
-  assert.notEqual(await ev('getComputedStyle(document.getElementById("tab-listen")).outlineStyle'),'none');
+  assert.equal(await ev('document.getElementById("tab-route").getAttribute("aria-current")'),'page');
+  assert.equal(await ev('document.getElementById("page-route").getAnimations().length'),0);
+  assert.notEqual(await ev('getComputedStyle(document.getElementById("tab-route")).outlineStyle'),'none');
   await nav();
   assert.equal(await ev('document.getElementById("content").inert'),false);
   assert.equal(await ev('document.querySelector(".intro-emblem").getAnimations().length'),0);
@@ -556,7 +524,7 @@ try {
   assert.equal(await ev('document.getAnimations().filter(a=>["memoria-reveal","memoria-settings","memoria-avatar-picker"].includes(a.id)).length'),0);
   // These checks emulate platform selection; native viewers still need real phones.
   await send('Network.setUserAgentOverride',{userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1',platform:'iPhone'});
-  failNative=true;await nav();await click('heroAction');if(await ev('!document.getElementById("poiModal").hidden'))await click('closePointButton');
+  failNative=true;await nav();await startCorti();if(await ev('!document.getElementById("poiModal").hidden'))await click('closePointButton');
   await until('!document.getElementById("retrySystemAR").hidden');
   assert.equal(await ev('document.getElementById("systemARLink").hidden'),true);
   failNative=false;await click('retrySystemAR');
@@ -569,19 +537,19 @@ try {
   await ev('document.getElementById("systemARLink").addEventListener("click",e=>{e.preventDefault();window.nativeLaunchObserved=true;})');
   await click('systemARLink');assert.equal(await ev('window.nativeLaunchObserved'),true);
   await send('Network.setUserAgentOverride',{userAgent:'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Firefox/140.0 Mobile',platform:'Linux armv8l'});
-  await nav();await click('heroAction');if(await ev('!document.getElementById("poiModal").hidden'))await click('closePointButton');await until('!document.getElementById("systemARLink").hidden');
+  await nav();await startCorti();if(await ev('!document.getElementById("poiModal").hidden'))await click('closePointButton');await until('!document.getElementById("systemARLink").hidden');
   const androidLink=await ev('document.getElementById("systemARLink").href');
   assert.match(androidLink,/^intent:\/\//);assert.match(androidLink,/mode=ar_preferred/);
   assert.ok(androidLink.includes(encodeURIComponent('/B3MAR56-TD3/#etape/iut?vue=360')));
   await ev('document.getElementById("systemARLink").scrollIntoView({block:"center",behavior:"instant"})');await shot('native-android-mobile');
-  await click('backToApp');await click('tab-explore');
+  await click('backToApp');await openCorti();
   await ev('document.querySelector("#explorePlaces [data-place=iut] .map-link").id="testMapAction"');
   await ev('document.getElementById("testMapAction").scrollIntoView({block:"center",behavior:"instant"})');await shot('map-action-mobile');
   await click('testMapAction');await until('document.getElementById("mapPlaceTitle").textContent==="IUT de Corse"');
   assert.equal(await ev('document.querySelectorAll(".leaflet-place-icon").length'),2);
 
   assert.equal(errors.length,0,JSON.stringify(errors));
-  console.log('PASS: five destinations, history/deep links under GitHub Pages path, audio continuity, real Leaflet map, IGN response parsing, GPS following with simulated positions, routing errors/cancellation, profiles/auth fixture, AR preparation/360, responsive screenshots and reduced motion.');
+  console.log('PASS: three destinations and city walks, history/deep links under GitHub Pages path, audio continuity, real Leaflet map, IGN response parsing, GPS following with simulated positions, routing errors/cancellation, profiles/auth fixture, AR preparation/360, responsive screenshots and reduced motion.');
 } catch (error) {
   if (ev) console.error('Failure diagnostic',await ev('({crop:window.__cropTrace,errors:document.getElementById("cropMessage")?.textContent,focus:document.activeElement?.id,scale:visualViewport.scale,root:document.getElementById("cropModal")?.parentElement.id})'));
   if (send) { const shot = await send('Page.captureScreenshot',{format:'png'}); const file = path.join(profileDir,'failure.png'); fs.writeFileSync(file,Buffer.from(shot.data,'base64')); console.error('Failure screenshot: '+file); }

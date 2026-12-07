@@ -1,7 +1,6 @@
 # Memoria Corti
 
-Application culturelle de découverte des lieux, mémoires et patrimoines de Corte.
-L’IUT est la première expérience disponible ; le Palazzu reste en préparation.
+Application de découverte de Corti, Aiacciu et Bastìa à pied. Corti propose une expérience immersive à l’IUT et une étape en préparation au Palazzu. Les balades d’Aiacciu et de Bastìa se visitent en deux étapes photographiques.
 HTML, CSS et JavaScript natifs, hébergement statique GitHub Pages.
 
 ## Lancer en local
@@ -19,22 +18,17 @@ La carte en ligne et le calcul piéton nécessitent Internet.
 
 ## Navigation et identité
 
-Cinq destinations : **Accueil, Explorer, Parcours, Écouter, Profil**.
-La carte, la liste des étapes et le calcul d’itinéraire sont intégrés à Parcours.
-L’accueil associe une photographie documentée de Corte, une action Commencer/Reprendre,
-des lieux et des récits. Le lecteur commun reste actif entre les destinations.
-Les transcriptions sont accessibles sous les récits.
+La barre flottante propose **Accueil, Carte et Parcourir**. Les trois villes disposent d’une fiche, d’une galerie et d’un parcours. Le profil reste accessible depuis l’avatar et les récits depuis l’accueil. Les visites peuvent commencer en invité.
 
-Palette : vert profond `#273B31`, cuivre `#B86D4E`, ivoire `#F4F0E8`,
-beige `#EBE5D9`, texte `#202823`. Titres éditoriaux Georgia, commandes et textes Arial.
-Les surfaces de lecture restent opaques ; le verre est réservé aux commandes
-superposées. Le rendu Web de la lentille repose sur CSS, sans réfraction native.
+Les titres utilisent Georgia et le texte utilise Futura PT Light lorsqu’elle est installée. Une famille de secours prend le relais sur les autres appareils.
 
 ## Liens et GitHub Pages
 
 Les liens sont des fragments, compatibles avec le sous-chemin du dépôt :
 
-- `#accueil`, `#explorer`, `#parcours`, `#ecouter`, `#profil`
+- `#accueil`, `#carte`, `#parcourir`, `#ecouter`, `#profil`
+- `#ville/aiacciu`, `#balade/bastia?etape=2`, `#carte?ville=aiacciu`
+- Les anciens liens `#explorer` et `#parcours` restent acceptés.
 - `#parcours?lieu=palazzu`
 - `#etape/iut?point=paoli`
 
@@ -46,7 +40,7 @@ après une actualisation ou une fermeture.
 ## Organisation
 
 - `main.js` : démarrage léger, interface et chargement différé de l’AR.
-- `memoria/shell.js`, `navigation.js` : cinq destinations, historique, profils et lentille.
+- `memoria/shell.js`, `navigation.js` : navigation principale, historique, profils et barre flottante.
 - `memoria/immersive-map.js`, `routing.js` : Leaflet, lieux, calcul et suivi piéton.
 - `memoria/ar-runtime.js` : Three.js, WebXR, placement, édition et fin de session.
 - `memoria/experience.js` : contenus, transcriptions, dialogues et lecteur commun.

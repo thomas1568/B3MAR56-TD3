@@ -5,7 +5,7 @@ export function createPageMotion({ view, header, canAnimate = () => true }) {
   const targets = '.welcome-line,.hero-copy h2,.hero-copy>p,.hero-actions,.section-heading,.editorial-card:not(.stack-card):not(.carousel-card),.story-card,.resume-card,.corte-photo-card,.quiet-note,.listen-intro,.profile-identity,.profile-aside';
   let lastY = Math.max(0, view.scrollTop), distance = 0, frame = 0;
   function conceal(hidden) {
-    if (header.contains(document.activeElement)) hidden = false;
+    if (view.classList.contains('is-travel') || header.contains(document.activeElement)) hidden = false;
     header.classList.toggle('is-concealed', hidden);
     header.inert = hidden;
     if (hidden) header.setAttribute('aria-hidden', 'true'); else header.removeAttribute('aria-hidden');

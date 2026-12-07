@@ -95,9 +95,7 @@ try{
  const decodedNarrations=await ev(`(async()=>{const manifest=await(await fetch('assets/audio/narrations.json')).json(),context=new OfflineAudioContext(1,1,24000),result=[];for(const [id,track] of Object.entries(manifest.tracks)){const data=await(await fetch(track.src)).arrayBuffer(),audio=await context.decodeAudioData(data);result.push({id,duration:audio.duration,expected:track.duration,channels:audio.numberOfChannels});}return result;})()`);
  assert.equal(decodedNarrations.length,7);
  for(const track of decodedNarrations){assert.equal(track.channels,1);assert.ok(Math.abs(track.duration-track.expected)<.2,JSON.stringify(track));}
- await until('!document.getElementById("onboarding").hidden && !document.getElementById("onboardingWelcome").hidden && !document.getElementById("onboardingStatus").textContent');
- await ev('document.getElementById("guestButton").click();document.getElementById("pseudoInput").value="Visiteur";document.getElementById("profileForm").requestSubmit()');
- await until('document.getElementById("onboarding").hidden');
+ await until('document.getElementById("onboarding")?.hidden && !document.getElementById("appView").inert');
  const screenshot=await send('Page.captureScreenshot',{format:'png'});
  const screenshotPath=path.join(profile,'home-mobile.png');fs.writeFileSync(screenshotPath,Buffer.from(screenshot.data,'base64'));console.log('Screenshot: '+screenshotPath);
  async function touch(point,type='touchStart'){await send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:point.x,y:point.y}]});}
@@ -287,7 +285,7 @@ try{
  assert.equal(await ev('getComputedStyle(document.getElementById("journeyNav")).backdropFilter'),'none');
  await ev('document.getElementById("tab-home").focus()');
  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
- assert.equal(await ev('document.activeElement.id'),'tab-explore');
+ assert.equal(await ev('document.activeElement.id'),'tab-route');
  assert.notEqual(await ev('getComputedStyle(document.activeElement).outlineStyle'),'none');
  assert.equal(errors.length,0,JSON.stringify(errors));
  console.log('PASS: mobile UI, five POIs, illustrated 360 texture, transparent AR layers, original music toggle and exit cleanup, real WebGL and touch, visit protection, editing, repeat add/delete, relative persistence, exit/restart. XR tracking/camera are simulated.');

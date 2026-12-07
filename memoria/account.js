@@ -106,9 +106,10 @@ export function createAccount({ config = ACCOUNT_CONFIG, fetcher = globalThis.fe
     }
     const saved = safeRead(storage, GUEST_KEY);
     if (saved) {
-      try { profile = { ...blank(), ...saved, pseudo: validatePseudo(saved.pseudo), avatar: AVATARS.some(a => a.id === saved.avatar) ? saved.avatar : 'citadelle', progress: normaliseProgress(saved.progress) }; guest = true; }
+      try { profile = { ...blank(), ...saved, pseudo: saved.pseudo === '' ? '' : validatePseudo(saved.pseudo), avatar: AVATARS.some(a => a.id === saved.avatar) ? saved.avatar : 'citadelle', progress: normaliseProgress(saved.progress) }; guest = true; }
       catch { write(GUEST_KEY, null); }
     }
+    guest = true;
     emit(); return getState();
   }
   async function authenticate(email, password, signup = false) {
@@ -157,7 +158,7 @@ export function createAccount({ config = ACCOUNT_CONFIG, fetcher = globalThis.fe
   async function signOut() {
     await queue.catch(() => {});
     if (session) await request('/auth/v1/logout?scope=local', { method: 'POST' });
-    session = null; guest = false; profile = blank(); write(SESSION_KEY, null); emit();
+    session = null; guest = true; profile = blank(); write(SESSION_KEY, null); emit();
   }
   return { getState, restore, authenticate, saveProfile, savePhoto, removePhoto, progress, signOut, subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); } };
 }

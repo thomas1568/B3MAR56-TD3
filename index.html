@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <title>Memoria Corti — Des lieux, des voix, une mémoire</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#273B31">
-<meta name="description" content="Découvrez les lieux et les mémoires de Corte : carte interactive, parcours culturel, récits et expériences immersives.">
-<link rel="stylesheet" href="main.css?v=33">
-<link rel="stylesheet" href="memoria/shell.css?v=40">
-<link rel="stylesheet" href="memoria/experience.css?v=33">
-<link rel="stylesheet" href="memoria/city.css?v=45">
-<link rel="stylesheet" href="memoria/ar.css?v=33">
+<meta name="theme-color" content="#173a30">
+<meta name="description" content="Découvrez Corti, Aiacciu et Bastìa à pied. Trois parcours en Corse, leurs cartes, leurs photographies et les récits de Corti.">
+<link rel="stylesheet" href="main.css?v=46">
+<link rel="stylesheet" href="memoria/shell.css?v=46">
+<link rel="stylesheet" href="memoria/experience.css?v=46">
+<link rel="stylesheet" href="memoria/city.css?v=46">
+<link rel="stylesheet" href="memoria/ar.css?v=46">
+<link rel="stylesheet" href="memoria/travel.css?v=46">
 <script type="importmap">
 {"imports":{"three":"./build/three.module.js","three/addons/":"./jsm/"}}
 </script>
@@ -37,6 +38,7 @@
 </section>
 <script>setTimeout(function(){var intro=document.getElementById('appIntro');if(intro&&!intro.hidden){intro.hidden=true;document.getElementById('content').inert=false;}},5000);</script>
 <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+  <symbol id="icon-emblem" viewBox="0 0 32 32"><path d="m3 25 6-7 4 2 4-5 5 5 3-2 4 7M10 19v-8h12v8M9 11h14M11 11V7h3v3h4V7h3v4m-6 7v-4h3v4"/></symbol>
   <symbol id="icon-map" viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2Zm6-2v16m6-14v16"/></symbol>
   <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
   <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
@@ -127,7 +129,7 @@
   var deadline = setTimeout(function () { if (!document.getElementById('appView')) recover(false); }, 5000);
   document.addEventListener('memoria:intro-end', function () { if (!document.getElementById('appView')) recover(false); });
   document.getElementById('startupRetry').addEventListener('click', function () { location.reload(); });
-  import('./main.js?v=45').then(function () {
+  import('./main.js?v=46').then(function () {
     clearTimeout(deadline);
     fallback.hidden = true;
   }).catch(function (error) {
