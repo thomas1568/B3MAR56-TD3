@@ -21,8 +21,6 @@
 .is-travel > .app-header { color:var(--ivory); }
 .is-travel .profile-shortcut,.is-home .app-header .profile-shortcut { background:#273b3166; border-color:#f5f1e955; }
 .profile-shortcut .avatar { width:34px; height:34px; }
-#appView.is-travel>.site-footer { margin-inline:0; border-color:#f5f1e936; color:#d5ded6; align-items:center; }
-.site-footer .brand-logo { width:90px; }
 #appView .travel-home { padding-top:0; min-height:0; }
 .island-hero {
   isolation:isolate; overflow:hidden; position:relative; display:grid; align-items:center;
@@ -112,7 +110,23 @@ a.destination-card .card-symbol .icon { transform:rotate(-40deg); }
 #appView .resume-card h2 { color:var(--green); }
 #appView.is-travel .home-tools a,#appView.is-travel .resume-card { color:var(--ink); }
 .walk-layout h1,.walk-layout .city-region,.walk-layout section>p:not(.city-region),.walk-back,.walk-directions { color:var(--ivory); }
-#appView .city-page { padding-top:0; max-width:1000px; margin-inline:auto; }
+/* Keep the city gallery in its own scroll area above the navigation. */
+#content:has(> #appView[data-screen="city"]:not([hidden])) {
+  display:grid; grid-template-rows:minmax(0,1fr) auto auto;
+  background:var(--forest-deep);
+}
+#appView[data-screen="city"] {
+  grid-row:1; min-height:0; height:auto; padding-bottom:0;
+  overscroll-behavior-y:none; scroll-padding-block:12px;
+}
+#appView[data-screen="city"] ~ #audioDock {
+  grid-row:2; position:static; width:min(580px,calc(100% - 28px)); justify-self:center;
+}
+#appView[data-screen="city"] ~ #appDock {
+  grid-row:3; position:static; justify-self:center; transform:none;
+  margin-block:8px calc(12px + env(safe-area-inset-bottom,0px));
+}
+#appView .city-page { min-height:0; padding-top:0; max-width:1000px; margin-inline:auto; }
 .city-profile {
   --clear-height:clamp(280px,41svh,440px);
   --photo-height:calc(var(--clear-height) + 150px);
@@ -151,6 +165,7 @@ a.destination-card .card-symbol .icon { transform:rotate(-40deg); }
 .city-intro p { margin:0; font-size:16px; line-height:1.45; }
 .city-intro small { display:block; margin-top:5px; }
 .city-gallery { max-width:760px; margin:18px auto 0; }
+.city-gallery figcaption { color:var(--ivory); }
 .city-gallery figcaption span { color:#d5ded6; }
 .city-region { display:flex; align-items:center; gap:6px; color:var(--forest); font-size:14px; }
 .travel-photo figcaption span { font-size:13px; }

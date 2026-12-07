@@ -1,6 +1,6 @@
 import { IUT_STEP } from './content/iut.js?v=33';
 import { createExperience } from './memoria/experience.js?v=33';
-import { createShell } from './memoria/shell.js?v=55';
+import { createShell } from './memoria/shell.js?v=56';
 import { createSystemARAccess } from './memoria/system-ar.js?v=33';
 
 // Some local Futura PT Light editions omit Latin accents. Use the complete

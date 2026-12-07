@@ -1,6 +1,6 @@
 /* Map and in-application walking directions; independent of the map provider. */
 #appView.is-map { padding:0; overflow:hidden; touch-action:auto; }
-#appView.is-map>.app-header,#appView.is-map>.site-footer { display:none; }
+#appView.is-map>.app-header { display:none; }
 #page-route.map-page { position:absolute; inset:0; padding:0; min-height:0; overflow:hidden; }
 #cityMap { position:absolute; inset:0; isolation:isolate; background:#e8ecdf; }
 .atlas-frame { position:absolute; inset:0; z-index:0; background:#e8ecdf; touch-action:none; }
