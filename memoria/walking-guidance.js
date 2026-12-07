@@ -58,9 +58,11 @@ export function createWalkingGuidance({
   function layout(show) {
     panel.hidden = !show; sheet.hidden = show; q('#guidanceInstruction').hidden = !show;
     q('#guidanceOptions').open = false;
-    const messages = [q('#mapStatus'), q('#retryMap')];
-    if (show) q('#guidanceOptions').append(...messages);
-    else sheet.before(...messages);
+    if (show) q('#guidanceOptions').append(q('#mapStatus'),q('#baseMapStatus'),q('#retryMap'));
+    else {
+      sheet.before(q('#mapStatus'));
+      q('.atlas-list-view').append(q('#baseMapStatus'),q('#retryMap'));
+    }
     container.classList.toggle('is-guiding', show);
     if (show) {
       onCompact(); sheet.hidden = true;

@@ -1,7 +1,7 @@
 import { nextPhysicalStop } from './guidance.js?v=45';
-import { createWalkingGuidance } from './walking-guidance.js?v=47';
+import { createWalkingGuidance } from './walking-guidance.js?v=53';
 import { CORTE_STOPS, CORTE_PHOTOS, IUT_PHOTO, photoVariants } from '../content/corte.js?v=33';
-import { MAP_CONFIG } from './config.js?v=33';
+import { MAP_CONFIG } from './config.js?v=53';
 import { loadLeaflet } from './leaflet-loader.js?v=33';
 import { createWalkingRouter, validCoordinate, distanceBetween } from './routing.js?v=45';
 
@@ -18,15 +18,16 @@ export function createImmersiveMap(container,{onStep,onComing,onSelection=()=>{}
     <div id="walkingMap" class="atlas-frame" role="region" aria-label="Carte de Corte et itinéraire piéton"></div>
     <h1 id="routeTitle" class="sr-only" tabindex="-1">Parcours</h1>
     <div class="atlas-controls" role="group" aria-label="Commandes du plan"><button id="map-in" type="button" aria-label="Agrandir la carte">+</button><button id="map-out" type="button" aria-label="Réduire la carte">−</button><button id="map-reset" type="button" aria-label="Recentrer sur le parcours">${icon('fit')}</button><button id="map-locate" type="button" aria-label="Utiliser ma position sur la carte">${icon('pin')}</button></div>
-    <p id="mapStatus" class="map-feedback" role="status">Le plan se chargera à l’ouverture du parcours.</p><button id="retryMap" class="map-retry" type="button" hidden>Recharger le plan</button>
+    <p id="mapStatus" class="map-feedback" role="status">Le plan se chargera à l’ouverture du parcours.</p>
     <aside class="atlas-sheet" data-position="compact" aria-labelledby="sheetTitle" data-no-swipe>
-      <div class="next-stop"><strong id="nextStopName"></strong><button id="guideNext" class="primary" type="button">Me guider vers le prochain point</button></div>
-      <button class="sheet-handle" type="button" aria-controls="sheetContent" aria-expanded="false" aria-label="Développer la liste des lieux"><span aria-hidden="true"></span>Les lieux et options</button>
+      <button id="guideNext" class="primary" type="button">${icon('route')} Guider</button>
+      <button class="sheet-handle" type="button" aria-controls="sheetContent" aria-expanded="false" aria-label="Développer la liste des lieux"><span aria-hidden="true"></span>Les lieux</button>
       <div class="sheet-heading"><div><p class="eyebrow">2 ÉTAPES</p><h2 id="sheetTitle">Les lieux de Corte</h2><p id="mapResults" role="status">Une première étape disponible</p></div><button class="sheet-close" type="button" aria-label="Réduire le panneau" hidden>${icon('chevron')}</button></div>
       <div class="sheet-positions" role="group" aria-label="Affichage du parcours"><button type="button" data-position="compact" aria-pressed="true">Aperçu</button><button type="button" data-position="list" aria-pressed="false">Les lieux</button><button type="button" data-position="detail" aria-pressed="false">La fiche</button></div>
       <div id="sheetContent" class="sheet-content">
         <div class="atlas-list-view"><form class="atlas-search" role="search">${icon('search')}<label class="sr-only" for="mapSearch">Rechercher un lieu</label><input id="mapSearch" type="search" placeholder="Rechercher un lieu" autocomplete="off"><button id="clearMapSearch" type="button" aria-label="Effacer la recherche" hidden>${icon('close')}</button></form><ol class="atlas-list" aria-label="Lieux du parcours"></ol><div class="atlas-empty" hidden><h3>Aucun lieu trouvé</h3><p>Essayez « IUT » ou « Palazzu ».</p><button id="resetMapFilters" type="button">Afficher tous les lieux</button></div>
           <section class="route-progress-block" aria-labelledby="routeProgressTitle"><p class="eyebrow">VOTRE DÉCOUVERTE</p><h3 id="routeProgressTitle">Corte, une ville de savoir</h3><p><strong id="routeCount">0 / 5</strong> repères consultés à l’IUT</p><progress id="routeProgress" max="5" value="0" aria-label="Repères de l’IUT consultés"></progress><p id="routeDescription">Votre découverte commence sur le campus Grimaldi.</p><button id="routeStartButton" class="primary" type="button">Découvrir l’étape ${icon('arrow')}</button></section>
+          <p id="nextStopNotice" class="small-note" hidden></p><p id="baseMapStatus" class="small-note" role="status" hidden></p><button id="retryMap" type="button" hidden>Recharger le fond de carte</button>
           <p class="small-note">Votre position apparaît uniquement après votre autorisation.</p>
         </div>
         <article class="atlas-detail" hidden aria-labelledby="mapPlaceTitle"><div class="atlas-detail-header"><button class="detail-back text-button" type="button">← Les lieux</button><button class="detail-close icon-button" type="button" aria-label="Fermer la fiche">${icon('close')}</button></div>
@@ -55,7 +56,7 @@ export function createImmersiveMap(container,{onStep,onComing,onSelection=()=>{}
   const q=s=>container.querySelector(s),sheet=q('.atlas-sheet'),desktop=matchMedia('(min-width:900px)');
   const router=createWalkingRouter();let L=null,map=null,tileLayer=null,loaded=false,loading=null,active=false,selected=null,position='compact',planner=false,pickMode=false;
   let route=null,routeLayer=null,startLayer=null,fallback=null,lastLocation=null,requestId=0,tileErrors=0;
-  let traveledLayer=null,remainingLayer=null;
+  let traveledLayer=null,remainingLayer=null,localPlanRequest=null;
   const markers=new Map(),items=new Map();let origin=null,drag=null,suppressClick=false;
   const latlng=p=>[p[1],p[0]];
   const guidance=createWalkingGuidance({
@@ -164,16 +165,63 @@ export function createImmersiveMap(container,{onStep,onComing,onSelection=()=>{}
     // Leave room for the endpoint symbols when a tall sheet is open.
     const bottomPad = side ? 65 : Math.min(rect.height - top - 68, Math.max(24, rect.bottom - bottom.top + 16));
     const bounds=route?L.latLngBounds(route.coordinates.map(latlng)):L.latLngBounds(MAP_PLACES.map(p=>latlng(p.coordinates)));map.fitBounds(bounds,{paddingTopLeft:[side?bottom.right-rect.left+20:36,top+20],paddingBottomRight:[48,bottomPad],maxZoom:17,animate:false});}
-  async function offlinePlan(){if(fallback||!map)return;try{const response=await fetch(new URL('../assets/maps/corte.json',import.meta.url));if(!response.ok)return;const data=await response.json();const group=L.layerGroup();for(const f of data.features){const t=f.tags,coords=f.coordinates.map(latlng);if(t.building)L.polygon(coords,{pane:'localBase',stroke:false,fillColor:'#cfc9bb',fillOpacity:.8,interactive:false}).addTo(group);else if(t.highway)L.polyline(coords,{pane:'localBase',color:'#fffdf8',weight:4,interactive:false}).addTo(group);else if(t.waterway)L.polyline(coords,{pane:'localBase',color:'#9dbfc7',weight:6,interactive:false}).addTo(group);}fallback=group.addTo(map);fallback.setZIndex?.(0);}catch{/* The place list is still available. */}}
+  function offlinePlan() {
+    if (fallback || localPlanRequest) return;
+    localPlanRequest = (async () => {
+      const response = await fetch(new URL('../assets/maps/corte.json', import.meta.url));
+      if (!response.ok) throw Error();
+      const data = await response.json();
+      const group = L.layerGroup([], {attribution:'<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>'});
+      for (const feature of data.features) {
+        const tags = feature.tags, points = feature.coordinates.map(latlng);
+        const base = {pane:'localBase', interactive:false};
+        if (tags.building) L.polygon(points,{...base,color:'#c4beb0',weight:.6,fillColor:'#d8cfbf',fillOpacity:.85}).addTo(group);
+        else if (tags.waterway) L.polyline(points,{...base,color:'#83acb6',weight:6}).addTo(group);
+        else if (tags.highway) {
+          const footpath = ['footway','steps','path'].includes(tags.highway);
+          L.polyline(points,{...base,color:footpath?'#b9a489':'#fffdf7',weight:footpath?2:4,dashArray:footpath?'2 4':null}).addTo(group);
+        }
+      }
+      fallback = group;
+      if (tileErrors) { fallback.addTo(map); q('#baseMapStatus').textContent='Plan local de Corti affiché.'; }
+    })().catch(() => { q('#baseMapStatus').textContent='Fond indisponible. La liste des lieux reste accessible.'; })
+      .finally(() => { localPlanRequest = null; });
+  }
   async function load(){if(map)return;if(loading)return loading;q('#mapStatus').textContent='Chargement de la carte…';q('#retryMap').hidden=true;
-    loading=(async()=>{try{L=await loadLeaflet();map=L.map(q('.atlas-frame'),{zoomControl:false,attributionControl:true,preferCanvas:false,zoomAnimation:false,markerZoomAnimation:false,inertia:false}).setView([42.302,9.152],15);
+    loading=(async()=>{try{L=await loadLeaflet();map=L.map(q('.atlas-frame'),{zoomControl:false,attributionControl:true,zoomAnimation:!matchMedia('(prefers-reduced-motion: reduce)').matches,inertia:!matchMedia('(prefers-reduced-motion: reduce)').matches,zoomSnap:.5}).setView([42.302,9.152],15);
       map.attributionControl.setPrefix(false);
       map.createPane('localBase').style.zIndex='180';
-      tileLayer=L.tileLayer(MAP_CONFIG.tilesURL,{maxZoom:19,attribution:'<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>',crossOrigin:false}).addTo(map);
-      tileLayer.on('tileerror',()=>{tileErrors++;if(tileErrors===3){q('#mapStatus').textContent='Fond en ligne indisponible · plan local et liste accessibles.';q('#retryMap').hidden=false;offlinePlan();}});tileLayer.on('load',()=>{if(!tileErrors)q('#mapStatus').textContent='';});
-      for(const p of MAP_PLACES){const node=document.createElement('div');node.className='atlas-marker'+(p.photo?' is-photo':'');if(p.photo){const im=document.createElement('img');im.src=photoVariants(p.photo).thumbnail;im.alt='';im.style.objectPosition=p.photo.position;node.append(im);}
-        const badge=document.createElement('span');badge.className='atlas-marker-number';badge.textContent=p.number;node.append(badge);
-        if(p.photo){const label=document.createElement('span');label.className='atlas-marker-label';label.textContent=p.title;node.append(label);}
+      tileLayer=L.tileLayer(MAP_CONFIG.tilesURL,{maxZoom:19,attribution:MAP_CONFIG.tilesAttribution,crossOrigin:false}).addTo(map);
+      tileLayer.on('tileerror',()=>{
+        if (++tileErrors !== 1) return;
+        q('#baseMapStatus').textContent='Fond en ligne indisponible. Chargement du plan local de Corti.';
+        q('#baseMapStatus').hidden=false; q('#retryMap').hidden=false;
+        if (fallback) { fallback.addTo(map); q('#baseMapStatus').textContent='Plan local de Corti affiché.'; } else offlinePlan();
+      });
+      tileLayer.on('load',()=>{
+        if (tileErrors) return;
+        if (fallback) map.removeLayer(fallback);
+        q('#baseMapStatus').hidden=true; q('#retryMap').hidden=true;
+      });
+      for(const p of MAP_PLACES){
+        const node=document.createElement('span');
+        node.className='atlas-marker';
+        const number=document.createElement('span');
+        number.className='atlas-marker-number';
+        number.textContent=p.number;
+        if(p.photo){
+          const image=document.createElement('img');
+          image.alt='';
+          image.style.objectPosition=p.photo.position;
+          image.addEventListener('error',()=>{
+            image.remove();
+            node.classList.remove('is-photo');
+          },{once:true});
+          node.classList.add('is-photo');
+          image.src=photoVariants(p.photo).thumbnail;
+          node.append(image);
+        }
+        node.append(number);
         const m=L.marker(latlng(p.coordinates),{icon:L.divIcon({html:node,className:'leaflet-place-icon',iconSize:[48,48],iconAnchor:[24,24]}),keyboard:true,title:p.title,alt:p.title,autoPanOnFocus:false}).addTo(map);
         const el=m.getElement();el.id='map-stop-'+p.id;el.dataset.longitude=p.coordinates[0];el.dataset.latitude=p.coordinates[1];el.setAttribute('aria-label',p.number+' · '+p.title);el.setAttribute('aria-pressed',String(selected?.id===p.id));el.addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();select(p.id);}});
         m.on('click',()=>{origin=el;select(p.id);});markers.set(p.id,m);
@@ -183,7 +231,7 @@ export function createImmersiveMap(container,{onStep,onComing,onSelection=()=>{}
     }catch(error){q('#mapStatus').textContent=error.message;q('#retryMap').hidden=false;setPosition('list');}finally{loading=null;}})();return loading;
   }
   q('#map-in').addEventListener('click',()=>map?.zoomIn());q('#map-out').addEventListener('click',()=>map?.zoomOut());q('#map-reset').addEventListener('click',()=>{if(guidance.getState().wanted)q('#guidanceOverview').click();else fit();});
-  q('#retryMap').addEventListener('click',()=>{if(map){tileErrors=0;tileLayer?.redraw();q('#retryMap').hidden=true;q('#mapStatus').textContent='Rechargement du fond…';}else load();});
+  q('#retryMap').addEventListener('click',()=>{if(map){tileErrors=0;tileLayer?.redraw();q('#retryMap').hidden=true;q('#baseMapStatus').textContent='Rechargement du fond…';}else load();});
   function clearRoute(){
     requestId++;router.cancel();route=null;
     if(routeLayer)map?.removeLayer(routeLayer);
@@ -208,7 +256,7 @@ export function createImmersiveMap(container,{onStep,onComing,onSelection=()=>{}
         const sample = updateLocation(position);
         if (sample.state !== 'ok' || !map || !initialCenter || route || positionModeChanged()) return;
         const rect = map.getContainer().getBoundingClientRect();
-        const top = q('.leaflet-control-attribution')?.getBoundingClientRect().bottom ?? rect.top;
+        const top = container.parentElement.querySelector('.map-city-picker')?.getBoundingClientRect().bottom || rect.top;
         const y = (top + sheet.getBoundingClientRect().top) / 2 - rect.top;
         const point = map.project(latlng(sample.coordinates)).subtract(L.point(0, y - rect.height / 2));
         map.panTo(map.unproject(point), {animate:false});
@@ -227,7 +275,9 @@ export function createImmersiveMap(container,{onStep,onComing,onSelection=()=>{}
   function updateNext(completedIds) {
     const {destination,reason}=nextPhysicalStop(MAP_PLACES,completedIds);
     nextPlace=destination;
-    q('#nextStopName').textContent=destination ? destination.title : reason;
+    q('#nextStopNotice').hidden=!!destination;
+    q('#nextStopNotice').textContent=reason;
+    if(destination) q('#guideNext').setAttribute('aria-label','Me guider vers '+destination.title);
     q('#guideNext').hidden=!destination;
   }
   updateNext([]);

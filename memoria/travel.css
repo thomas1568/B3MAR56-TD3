@@ -189,12 +189,54 @@ a.destination-card .card-symbol .icon { transform:rotate(-40deg); }
 }
 .map-city-picker .icon { display:block; flex:none; width:20px; height:20px; }
 #cityMap .atlas-sheet { border-color:#f5f1e9b5; border-radius:24px; background:#f5f1e9f5; box-shadow:0 12px 32px #273b3140; }
-#cityMap .atlas-sheet .primary,#cityMap .atlas-controls { background:var(--forest); color:var(--ivory); }
+#cityMap .atlas-sheet .primary { background:var(--forest); color:var(--ivory); }
+#cityMap .atlas-controls {
+  right:var(--map-edge); padding:3px; border:1px solid #f5f1e982; background:#273b31e8;
+  border-radius:24px; box-shadow:0 3px 14px #273b3126; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+}
+#cityMap .atlas-controls button:hover,#cityMap .atlas-controls button:focus-visible { background:var(--forest); }
+#cityMap .atlas-sheet[data-position=compact] {
+  inset:auto auto calc(var(--dock-clearance) - 8px) 50%; transform:translate(-50%,var(--drag-offset,0px));
+  width:max-content; max-width:calc(100% - 24px); display:flex; flex-direction:row-reverse; gap:4px;
+  padding:0; border:0; box-shadow:none; background:transparent; overflow:visible;
+}
+#cityMap .atlas-sheet[data-position=compact] :is(#guideNext,.sheet-handle) {
+  display:inline-flex; align-items:center; justify-content:center; width:auto; min-width:90px; gap:7px; padding:0 16px;
+  height:44px; min-height:44px; border:1px solid #273b3138; border-radius:24px; box-shadow:0 2px 8px #273b3124;
+  font:500 15px/1 var(--sans); white-space:nowrap;
+}
+#cityMap .atlas-sheet[data-position=compact] .sheet-handle { background:var(--ivory); color:var(--ink); }
+#cityMap .sheet-handle span { width:13px; }
+#guideNext .icon { width:17px; height:17px; }
+#cityMap .atlas-sheet:not([data-position=compact]) #guideNext { display:none; }
+#baseMapStatus { margin:12px 0 6px; }
+#retryMap { margin-bottom:8px; }
+#appView.is-map ~ #appDock { bottom:calc(27px + env(safe-area-inset-bottom,0px)); }
+#cityMap .atlas-frame .leaflet-bottom.leaflet-right {
+  top:auto; left:auto; right:max(4px,env(safe-area-inset-right)); bottom:env(safe-area-inset-bottom,0px);
+}
+#cityMap .leaflet-control-attribution {
+  margin:0; background:#f5f1e9e6; border-radius:4px 0 0 0; padding:0 5px;
+  font:400 11px/1.2 var(--sans); color:var(--ink);
+}
+#cityMap .leaflet-control-attribution a { min-height:24px; color:inherit; }
+#cityMap.is-guiding .atlas-frame .leaflet-bottom.leaflet-right {
+  top:env(safe-area-inset-top,0px); bottom:auto;
+}
 #cityMap .atlas-controls button { color:#f5f1e9; }
 #cityMap .atlas-search { background:var(--forest-deep); }
-#cityMap .atlas-marker { background:var(--forest); }
+#cityMap .atlas-marker {
+  width:38px; height:38px; margin:5px; background:var(--forest); border:2px solid var(--ivory);
+  color:var(--ivory); box-shadow:0 2px 6px #273b315c; font:400 17px/1 Georgia,serif;
+}
+#map-stop-palazzu .atlas-marker { background:var(--ivory); color:var(--forest-deep); border-color:var(--copper); }
+#cityMap .atlas-marker.is-photo { width:48px; height:48px; margin:0; }
+#cityMap .atlas-marker.is-photo .atlas-marker-number { color:var(--ivory); padding:2px 6px; bottom:-8px; }
 #cityMap .is-selected .atlas-marker { outline-color:var(--copper); }
-#cityMap .atlas-frame { background:#e7e8dc; }
+#cityMap .atlas-frame { background:#e4e6d9; }
+#cityMap .leaflet-tile-pane { filter:saturate(.64) sepia(.13) contrast(.96); }
+#cityMap .guidance-user { background:var(--blue); box-shadow:0 0 0 1px var(--ivory),0 2px 7px #273b3159; }
+#cityMap .guidance-user.has-heading::after { background:var(--blue); }
 #mapCitySelect { width:auto; min-height:44px; border:0; background:transparent; padding:5px 2px; }
 #page-route:has(.is-guiding) .map-city-picker { display:none; }
 .coastal-sheet { position:absolute; bottom:var(--dock-clearance); left:max(14px,4%); background:#f2f6ecf5; color:var(--green); border:1px solid white; border-radius:21px; width:min(330px,calc(100% - 28px)); padding:15px 19px; }
@@ -251,7 +293,6 @@ a.destination-card .card-symbol .icon { transform:rotate(-40deg); }
   .travel-section-heading { margin:24px 0 10px; }
   .city-gallery .travel-photo img { aspect-ratio:1.18; }
   .coastal-stage .leaflet-control-attribution { top:64px; }
-  #cityMap:not(.is-guiding) .atlas-frame .leaflet-bottom.leaflet-right { top:60px; }
   .map-feedback { top:105px; }
 }
 @media(max-width:359px) { .island-copy { max-width:100%; }.island-copy h1 { font-size:55px; } }

@@ -45,7 +45,7 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/memoria/config.js') {
     res.writeHead(200,{'Content-Type':'text/javascript'});
     res.end(`export const ACCOUNT_CONFIG={supabaseUrl:${withAuth?JSON.stringify('http://127.0.0.1:'+server.address().port):"''"},publishableKey:'public-ui-fixture'};
-      export const MAP_CONFIG={tilesURL:'http://127.0.0.1:${server.address().port}/test/tiles/{z}/{x}/{y}.png',routingURL:'http://127.0.0.1:${server.address().port}/test/walking',routingResource:'bdtopo-valhalla'};`);return;
+      export const MAP_CONFIG={tilesAttribution:'<a href="https://geoservices.ign.fr/planign">© IGN</a>',tilesURL:'http://127.0.0.1:${server.address().port}/test/tiles/{z}/{x}/{y}.png',routingURL:'http://127.0.0.1:${server.address().port}/test/walking',routingResource:'bdtopo-valhalla'};`);return;
   }
   if(url.pathname.startsWith('/test/tiles/')){res.writeHead(503);res.end();return;}
   if(url.pathname==='/test/walking') {
@@ -216,6 +216,9 @@ try {
   await click('tab-route');
   await until('!!document.querySelector("#walkingMap .leaflet-map-pane")');
   await until('document.getElementById("map-stop-iut").getClientRects().length>0');
+  for (const [id, file] of [['iut','iut-corte-320.webp'],['palazzu','corte-palazzu-320.webp']]) {
+    await until(`document.querySelector('#map-stop-${id} img[src$="${file}"]')?.naturalWidth > 0`);
+  }
   assert.equal(await ev('location.hash'),'#carte');
   assert.ok(await ev('(()=>{const r=document.getElementById("walkingMap").getBoundingClientRect();return r.width===innerWidth&&r.height===innerHeight;})()'));
   // Native dragging opens the three sheet positions; buttons remain an equivalent.

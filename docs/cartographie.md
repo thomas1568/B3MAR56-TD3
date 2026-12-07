@@ -3,7 +3,7 @@
 ## Deux services distincts
 
 - **Affichage** : Leaflet **1.9.4**, distribué localement dans `vendor/leaflet/`, licence BSD-2-Clause conservée. [Documentation stable](https://leafletjs.com/reference-1.9.4.html).
-- **Fond** : tuiles standard OpenStreetMap, chargées à l’ouverture du parcours. Attribution visible et cliquable. Pas de téléchargement massif, préchargement ni cache hors ligne des tuiles. [Politique d’utilisation](https://operations.osmfoundation.org/policies/tiles/).
+- **Fond** — Plan IGN, diffusé en WMTS par la Géoplateforme. Les crédits figurent en bordure de carte. L’extrait local de Corti prend le relais quand le fond est indisponible. [Plan IGN](https://geoservices.ign.fr/planign).
 - **Calcul** : API publique de la Géoplateforme IGN, ressource **bdtopo-valhalla**, profil **pedestrian**, optimisation **shortest**, géométrie GeoJSON, distances en mètres et temps en secondes. [Documentation IGN](https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/calcul-itineraire/).
 
 La documentation présente aussi OSRM, mais la ressource `bdtopo-osrm` n’était pas

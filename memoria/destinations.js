@@ -1,7 +1,7 @@
 import { CITIES, stopCount } from '../content/cities.js?v=51';
-import { directionsURL } from './immersive-map.js?v=45';
+import { directionsURL } from './immersive-map.js?v=54';
 import { loadLeaflet } from './leaflet-loader.js?v=33';
-import { MAP_CONFIG } from './config.js?v=33';
+import { MAP_CONFIG } from './config.js?v=53';
 
 const icon = name => `<svg class="icon" aria-hidden="true"><use href="#icon-${name}"/></svg>`;
 export const cityURL = city => '#ville/' + city.id;
@@ -74,7 +74,7 @@ export function createCoastalMap(host) {
         map = L.map(stage,{zoomControl:false,scrollWheelZoom:true});
         L.control.zoom({position:'topright'}).addTo(map);
         map.attributionControl.setPrefix(false);
-        L.tileLayer(MAP_CONFIG.tilesURL,{maxZoom:19, attribution:'<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>'}).on('tileerror', () => { message.textContent = 'Fond de carte indisponible. Les étapes restent accessibles ci-dessous.'; }).addTo(map);
+        L.tileLayer(MAP_CONFIG.tilesURL,{maxZoom:19, attribution:MAP_CONFIG.tilesAttribution}).on('tileerror', () => { message.textContent = 'Fond de carte indisponible. Les étapes restent accessibles ci-dessous.'; }).addTo(map);
         markers = L.layerGroup().addTo(map);
       }
       markers.clearLayers();
