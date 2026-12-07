@@ -1,19 +1,19 @@
-import { CITIES, findCity } from '../content/cities.js';
-import { cityCards, cityDetail, cityURL, walkDetail, walkURL, createCoastalMap } from './destinations.js';
+import { CITIES, findCity } from '../content/cities.js?v=51';
+import { cityCards, cityDetail, cityURL, walkDetail, walkURL, createCoastalMap } from './destinations.js?v=51';
 import { createAvatarPicker } from './avatar-picker.js?v=1';
 import { createStackPanel } from './stack-panel.js?v=1';
-import { createCarouselCards } from './carousel-cards.js?v=1';
 import { createProfileDropdown } from './profile-dropdown.js?v=2';
 import { createAccount, validatePhoto, validatePseudo } from './account.js?v=46';
 import { AVATARS, renderAvatar } from './avatars.js?v=33';
 import { createTabNavigation } from './navigation.js?v=33';
 import { cropGeometry, zoomCrop } from './photo-crop.js?v=33';
-import { CORTE_PHOTOS, IUT_PHOTO, photoVariants } from '../content/corte.js?v=33';
-import { createImmersiveMap } from './immersive-map.js?v=45';
+import { CORTE_PHOTOS } from '../content/corte.js?v=33';
+import { createImmersiveMap } from './immersive-map.js?v=47';
 
 import { createPageMotion } from './motion.js?v=46';
 
 const icon = name => `<svg class="icon" aria-hidden="true"><use href="#icon-${name}"/></svg>`;
+const brandLogo = '<img class="brand-logo" src="assets/memoria-corte.png" width="508" height="186" alt="Memoria corte">';
 export function createShell(experience, step) {
   const root = document.getElementById('content');
   const el = id => document.getElementById(id);
@@ -26,12 +26,12 @@ export function createShell(experience, step) {
   const pages = [...tabs, 'city', 'walk', 'listen', 'profile'];
   const parentTab = () => tabs.includes(page) ? page : ['city','walk'].includes(page) ? 'explore' : 'home';
   let activeCity = CITIES[0], mapCity = CITIES[0], walkIndex = 0;
-  let exploreFilter = 'all', applyingLocation = false, appliedHash = null;
+  let applyingLocation = false, appliedHash = null;
   const scrollPositions = new Map();
   const app = document.createElement('main'); app.id = 'appView'; app.dataset.ui = '';
   app.innerHTML = `
     <header class="site-header app-header">
-      <a class="brand travel-brand" href="#accueil" data-page="home"><span class="travel-emblem">${icon('emblem')}</span><span>Memoria <em>Corti</em></span></a>
+      <a class="brand travel-brand" href="#accueil" data-page="home">${brandLogo}</a>
       <div class="header-end"><span class="header-location">${icon('pin')} Corse, France</span><button id="headerProfile" class="profile-shortcut" aria-label="Ouvrir mon profil"><span data-profile-avatar class="avatar"></span></button></div>
     </header>
     <section id="page-home" class="app-page travel-home" aria-labelledby="homeTitle">
@@ -43,30 +43,24 @@ export function createShell(experience, step) {
         </div><a class="hero-location" href="#ville/corti">${icon('pin')} Citadelle de Corti</a>
       </article>
       <article id="resumeCard" class="resume-card" hidden><span class="resume-thumbnail" aria-hidden="true">${icon('route')}</span><div><h2>Votre visite à Corti</h2><p id="resumeDescription"></p><progress id="resumeProgress" max="5" value="0" aria-label="Repères consultés à l’IUT"></progress></div><button id="resumeButton" class="primary" type="button">Reprendre ${icon('arrow')}</button></article>
-      <div class="travel-section-heading"><h2>Villes à découvrir</h2><a href="#parcourir" data-page="explore">Tout voir ${icon('arrow')}</a></div>
-      <div id="homePlaces" class="home-destinations">${cityCards()}</div>
       <div class="home-tools"><a href="#ecouter" data-page="listen"><span class="utility-icon">${icon('listen')}</span><span><strong>Les récits de Corti</strong><small>Écouter les voix du campus</small></span>${icon('arrow')}</a>
-      <a href="#carte" data-page="route"><span class="utility-icon">${icon('map')}</span><span><strong>La carte</strong><small>Retrouver les étapes sur l’île</small></span>${icon('arrow')}</a></div>
+      <a href="#carte" data-page="route"><span class="utility-icon">${icon('map')}</span><span><strong>La carte de Corti</strong><small>Retrouver les lieux de la visite</small></span>${icon('arrow')}</a></div>
     </section>
     <section id="page-explore" class="app-page explore-page" hidden aria-labelledby="exploreTitle">
-      <div class="explore-intro"><p class="travel-kicker">Parcourir</p><h1 id="exploreTitle">Villes à <em>découvrir.</em></h1><p>Choisissez une ville pour découvrir son parcours à pied.</p></div>
-      <div class="explore-destinations">${cityCards()}</div>
+      <h1 id="exploreTitle">Villes à découvrir</h1>
+      ${cityCards()}
     </section>
     <section id="page-city" class="app-page city-page" hidden aria-labelledby="cityTitle">
       <div id="cityDetail"></div>
-      <section id="cortiPlaces" class="corti-places" aria-labelledby="cortiPlacesTitle"><h2 id="cortiPlacesTitle">Les étapes de Corti</h2>
-      <div class="place-search">${icon('search')}<label class="sr-only" for="exploreSearch">Rechercher un lieu à Corti</label><input id="exploreSearch" type="search" placeholder="Rechercher un lieu…" autocomplete="off"></div>
-      <div class="filter-row" role="group" aria-label="Filtrer les lieux"><button id="filterAll" aria-pressed="true">Tous les lieux</button><button id="filterAvailable" aria-pressed="false">Disponibles</button><button id="filterComing" aria-pressed="false">À venir</button></div>
-      <div id="explorePlaces"></div><p id="exploreEmpty" role="status" hidden>Aucun lieu ne correspond à votre recherche.</p></section>
     </section>
     <section id="page-walk" class="app-page walk-page" aria-label="Étape du parcours" hidden></section>
     <section id="page-route" class="app-page map-page" hidden aria-label="Carte">
       <div id="cityMap"></div><div id="coastalMap" hidden data-map><div class="coastal-stage" role="region"></div><aside class="coastal-sheet"><h2></h2><p role="status"></p><div class="coastal-stops"></div></aside></div>
-      <label class="map-city-picker">${icon('map')}<span class="sr-only">Ville sur la carte</span><select id="mapCitySelect">${CITIES.map(city => `<option value="${city.id}">${city.name}</option>`).join('')}</select></label>
+      <div class="map-city-picker">${icon('map')}<span>Corti</span></div>
     </section>
     <section id="page-listen" class="app-page" hidden aria-labelledby="listenTitle"><h1 id="listenTitle">Les récits de Corti</h1><p class="page-subtitle">Lancez un récit et poursuivez votre découverte. Le lecteur vous accompagne d’un onglet à l’autre.</p><div class="listen-intro">${icon('listen')}<p>Ces narrations utilisent une voix générée par IA. Les textes sont disponibles sous chaque récit ; les témoignages et les ambiances de terrain restent à documenter.</p></div><div id="listenStories" class="story-grid"></div></section>
     <section id="page-profile" class="app-page" hidden aria-labelledby="profileTitle"><h1 id="profileTitle">Mon profil</h1><div class="profile-layout"><div><div class="profile-identity"><span class="avatar avatar-large" data-profile-avatar></span><div><h2 id="profileName"></h2><p id="profileConnection" class="small-note"></p></div></div><div id="profileEditorHome"></div></div><aside class="profile-aside"><p class="eyebrow">VOTRE PARCOURS</p><h2 id="profileProgressTitle">Le premier pas vous attend.</h2><p id="profileProgressText"></p><button id="profileResume" type="button">Retrouver mon parcours ${icon('arrow')}</button><div class="profile-account"><p id="profileStorageNote" class="small-note"></p><button id="connectFromProfile" type="button">Créer un compte ou se connecter</button><button id="logoutButton" type="button">Se déconnecter ${icon('exit')}</button></div></aside></div></section>
-    <footer class="site-footer"><span>Memoria <em>Corti</em></span><span>Des lieux, des voix, une mémoire.</span></footer>`;
+    <footer class="site-footer">${brandLogo}<span>Des lieux, des voix, une mémoire.</span></footer>`;
   root.prepend(app);
   const profileDropdown = createProfileDropdown(el('headerProfile'), {
     onProfile: () => state.profile.pseudo ? showPage('profile') : openWelcome(),
@@ -79,7 +73,7 @@ export function createShell(experience, step) {
   dock.innerHTML = `<nav class="journey-nav app-nav" aria-label="Navigation principale">${[['home','Accueil','home'],['route','Carte','map'],['explore','Parcourir','discover']].map(([id,label,symbol]) => `<button id="tab-${id}" class="journey-item" data-page="${id}" type="button">${symbol ? icon(symbol) : '<span data-profile-avatar class="avatar nav-avatar"></span>'}<span>${label}</span></button>`).join('')}</nav>`;
   root.appendChild(dock);
   const overlay = document.createElement('section'); overlay.id = 'onboarding'; overlay.className = 'onboarding'; overlay.dataset.ui = ''; overlay.hidden = true;
-  overlay.innerHTML = `<div class="onboarding-brand"><span class="seal">MC</span><span>Memoria <em>Corti</em></span></div><div id="onboardingWelcome" class="onboarding-screen"><span class="welcome-medallion">${icon('discover')}</span><p class="eyebrow">MEMORIA CORTI</p><h1>Bienvenue<br>en Corse.</h1><p class="onboarding-lead">Retrouvez vos récits et votre progression d’une visite à l’autre.</p><div class="onboarding-actions"><button id="signupButton" class="primary">Créer mon profil ${icon('arrow')}</button><button id="createAccountButton" hidden>Créer un compte connecté</button><button id="signinButton">J’ai déjà un compte</button><button id="guestButton" class="text-button">Continuer ma visite</button></div><p class="small-note">Un pseudo, une image, et votre découverte peut commencer.<br>Le profil invité est conservé sur cet appareil.</p></div>
+  overlay.innerHTML = `<div class="onboarding-brand">${brandLogo}</div><div id="onboardingWelcome" class="onboarding-screen"><span class="welcome-medallion">${icon('discover')}</span><h1>Bienvenue<br>en Corse.</h1><p class="onboarding-lead">Retrouvez vos récits et votre progression d’une visite à l’autre.</p><div class="onboarding-actions"><button id="signupButton" class="primary">Créer mon profil ${icon('arrow')}</button><button id="createAccountButton" hidden>Créer un compte connecté</button><button id="signinButton">J’ai déjà un compte</button><button id="guestButton" class="text-button">Continuer ma visite</button></div><p class="small-note">Un pseudo, une image, et votre découverte peut commencer.<br>Le profil invité est conservé sur cet appareil.</p></div>
     <div id="onboardingAuth" class="onboarding-screen" hidden><button id="authBack" class="text-button">← Retour</button><p class="eyebrow">01 / VOTRE CONNEXION</p><h1 id="authTitle">Créer mon compte</h1><p id="authDescription" class="onboarding-lead"></p><form id="authForm" novalidate><label for="emailInput">Adresse e-mail</label><input id="emailInput" name="email" type="email" autocomplete="email" required aria-describedby="authMessage" placeholder="vous@exemple.fr"><label for="passwordInput">Mot de passe</label><input id="passwordInput" name="password" type="password" autocomplete="new-password" required aria-describedby="authMessage"><p class="small-note" id="passwordHelp">Au moins 8 caractères.</p><p id="authMessage" class="form-message" role="status" aria-live="polite"></p><button id="authSubmit" class="primary" type="submit">Créer mon compte</button></form><button id="authSwitch" class="text-button">J’ai déjà un compte</button><button id="authGuest" class="text-button">Découvrir en invité</button></div>
     <div id="onboardingSetup" class="onboarding-screen setup-screen" hidden><p class="eyebrow">02 / UN PROFIL QUI VOUS RESSEMBLE</p><h1>Et vous,<br>comment vous appelez-vous ?</h1><p id="setupModeNote" class="small-note"></p><div id="setupEditorHome"></div></div><p id="onboardingStatus" class="form-message" role="status" aria-live="polite"></p>`;
   root.appendChild(overlay);
@@ -121,27 +115,6 @@ export function createShell(experience, step) {
   el('homeView').querySelector('.site-header').appendChild(back); back.addEventListener('click', () => showPage(stepOrigin));
   el('homeView').querySelector('.brand').addEventListener('click', event => { event.preventDefault(); showPage('home'); });
 
-  const places = [
-    { id: 'iut', title: 'Corte, une ville de savoir', description: 'De Pasquale Paoli aux étudiants d’aujourd’hui. Première étape : l’IUT de Corse.', image: 'savoir', photo: IUT_PHOTO, status: 'Étape 01 · Disponible', action: 'Découvrir l’IUT', available: true },
-    { id: 'palazzu', title: 'Le Palazzu Naziunale', description: 'Un autre lieu, aux origines de l’histoire universitaire de Corte.', image: 'corte', photo: comingPhoto, status: 'Étape 02 · À venir', action: 'En savoir plus', available: false }
-  ];
-  function placeCard(item) {
-    const article = document.createElement('article'); article.className = 'editorial-card'; article.dataset.place = item.id;
-    article.innerHTML = `<div class="card-visual"><img src="assets/${item.image}-illustration.svg" alt="Illustration symbolique ${item.available ? 'de la transmission du savoir' : 'de Corte'}" width="1000" height="600" loading="lazy"><span class="visual-label">Illustration</span></div><div class="editorial-card-body"><span class="status-pill ${item.available ? '' : 'coming'}"></span><h3></h3><p></p><button class="${item.available ? 'primary' : ''}"></button></div>`;
-    article.querySelector('.status-pill').textContent = item.status; article.querySelector('h3').textContent = item.title; article.querySelector('p').textContent = item.description;
-    if(item.photo) { const image = article.querySelector('img'); image.src = item.photo.src; image.alt = item.photo.alt; image.width=item.photo.width||1280; image.height=item.photo.height||960; image.style.objectPosition = item.photo.position; image.srcset = photoVariants(item.photo).srcset; image.sizes = '(max-width:700px) 85vw, 560px'; image.decoding = 'async'; article.querySelector('.visual-label').textContent = item.id==='iut'?'Photographie · IUT de Corse':'Photographie · Corte'; article.querySelector('.editorial-card-body').appendChild(photoCredit(item.photo)); }
-    const button = article.querySelector('button'); button.textContent = item.action; button.addEventListener('click', () => item.available ? startStep() : openComing(item.title));
-    const mapButton = document.createElement('button'); mapButton.type = 'button'; mapButton.className = 'text-button map-link'; mapButton.innerHTML = '<span>Sur le plan</span><span class="action-arrow" aria-hidden="true">'+icon('arrow')+'</span>'; mapButton.addEventListener('click', () => showPlace(item.id)); article.querySelector('.editorial-card-body').append(mapButton); return article;
-  }
-  const exploreCarousel = createCarouselCards(el('explorePlaces'));
-  function renderPlaces(filter = exploreFilter) {
-    exploreFilter = filter;
-    const text = el('exploreSearch').value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-    const matches = places.filter(item => (filter === 'all' || item.available === (filter === 'available')) && (item.title+' '+item.description).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(text));
-    exploreCarousel.setCards(matches.map(placeCard)); el('exploreEmpty').hidden = matches.length > 0; pageMotion?.refresh();
-  }
-  el('exploreSearch').addEventListener('input', () => renderPlaces());
-  renderPlaces();
   const stories = [
     { id: 'welcome', track: step.narrations.welcome, title: step.narrations.welcome.title, description: 'Le campus Grimaldi ouvre les portes de votre découverte.', action: 'Lire ou écouter l’accueil' },
     { id: 'main', track: step.narrations.main, title: step.narrations.main.title, description: '1765, 1981, 1983 : trois repères pour comprendre et transmettre.', action: 'Lire ou écouter le récit' }
@@ -162,9 +135,9 @@ export function createShell(experience, step) {
     const params = new URLSearchParams(query);
     const [view,slug] = name.split('/');
     const city = findCity(slug || params.get('ville')) || CITIES[0];
-    const isCity = (view === 'ville' || view === 'balade') && findCity(slug);
+    const isCity = (view === 'ville' || view === 'balade') && slug === 'corti';
     let target = Object.keys(routeNames).find(id => routeNames[id] === name) || ({explorer:'explore',parcours:'route'}[name] || 'home');
-    if (isCity) target = view === 'balade' && city.id !== 'corti' ? 'walk' : 'city';
+    if (isCity) target = 'city';
     const index = Number(params.get('etape')) - 1;
     return { page:target, city, index:Number.isInteger(index) ? Math.min(city.stops.length - 1,Math.max(0,index)) : 0,
       place:params.get('lieu')==='fixed-gps'?'iut':params.get('lieu'), point:params.get('point'), panorama:params.get('vue')==='360', legacyPlace:params.get('lieu')==='fixed-gps' };
@@ -187,18 +160,7 @@ export function createShell(experience, step) {
     const isCorti = mapCity.id === 'corti';
     el('cityMap').hidden = !isCorti;
     el('coastalMap').hidden = isCorti;
-    el('mapCitySelect').value = mapCity.id;
     if (isCorti) cityMap.activate(); else coastalMap.show(mapCity);
-  }
-  el('mapCitySelect').addEventListener('change', event => {
-    cityMap.deactivate();
-    mapCity = findCity(event.target.value);
-    displayMap();
-    writeLocation('route');
-  });
-  function showPlace(id) {
-    mapCity = CITIES[0];
-    showPage('route',{history:false}); cityMap.select(id); writeLocation('route',{place:id});
   }
   async function applyLocation(intent, replace = false) {
     applyingLocation = true;
@@ -208,7 +170,7 @@ export function createShell(experience, step) {
       else {
         const previousCity = activeCity, previousIndex = walkIndex;
         if (intent.page === 'city' || intent.page === 'walk') { activeCity = intent.city; walkIndex = intent.index; }
-        if (intent.page === 'route') mapCity = intent.city;
+        if (intent.page === 'route') mapCity = CITIES[0];
         showPage(intent.page,{history:false});
         if ((intent.page === 'city' || intent.page === 'walk') && (previousCity !== activeCity || previousIndex !== walkIndex)) app.scrollTo({top:0,behavior:'instant'});
         if (intent.page === 'route' && mapCity.id === 'corti') cityMap.select(intent.place);
@@ -231,10 +193,9 @@ export function createShell(experience, step) {
     cityMap?.deactivate();
     if (next === 'city') {
       el('cityDetail').innerHTML = cityDetail(activeCity);
-      el('cortiPlaces').hidden = activeCity.id !== 'corti';
     }
     if (next === 'walk') el('page-walk').innerHTML = walkDetail(activeCity,walkIndex);
-    if (next === 'route' && history && ['city','walk'].includes(previousPage)) mapCity = activeCity;
+    if (next === 'route') mapCity = CITIES[0];
     app.classList.toggle('is-travel', ['home','explore','city','walk'].includes(next));
     app.dataset.screen = next;
     page = next; inStep = false; app.classList.toggle('is-map', next === 'route'); app.classList.toggle('is-home', next === 'home'); experience.closeStories(); experience.closePoint(); experience.closePanorama();
@@ -272,7 +233,6 @@ export function createShell(experience, step) {
     const target = event.target.closest('[data-page]'); if (target) { event.preventDefault(); showPage(target.dataset.page); }
     const coming = event.target.closest('[data-coming]'); if (coming) openComing(coming.dataset.coming);
   });
-  for (const [id, filter] of [['filterAll','all'],['filterAvailable','available'],['filterComing','coming']]) el(id).addEventListener('click', () => { for (const button of el('cortiPlaces').querySelectorAll('.filter-row button')) button.setAttribute('aria-pressed', String(button.id === id)); renderPlaces(filter); });
   el('resumeButton').addEventListener('click', () => startStep(true));
   el('profileResume').addEventListener('click', () => showPage('route'));
 

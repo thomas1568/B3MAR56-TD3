@@ -1,5 +1,5 @@
 import { nextPhysicalStop } from './guidance.js?v=45';
-import { createWalkingGuidance } from './walking-guidance.js?v=45';
+import { createWalkingGuidance } from './walking-guidance.js?v=47';
 import { CORTE_STOPS, CORTE_PHOTOS, IUT_PHOTO, photoVariants } from '../content/corte.js?v=33';
 import { MAP_CONFIG } from './config.js?v=33';
 import { loadLeaflet } from './leaflet-loader.js?v=33';
@@ -60,7 +60,7 @@ export function createImmersiveMap(container,{onStep,onComing,onSelection=()=>{}
   const latlng=p=>[p[1],p[0]];
   const guidance=createWalkingGuidance({
     container,places:MAP_PLACES,router,getMap:()=>map,getLeaflet:()=>L,getRoute:()=>route,
-    onStep,onOverview:fit,onCompact:()=>setPosition('compact'),onChoosePlace:()=>{planner=false;setPosition('list',{focus:true});},onManual:()=>openPlanner(),isActive:()=>active,
+    onStep,onOverview:fit,onCompact:()=>setPosition('compact'),onChoosePlace:()=>{planner=false;setPosition('list',{focus:true});},onManual:()=>openPlanner(),onStop:()=>{clearRoute();planner=false;setPosition('list',{focus:true});},isActive:()=>active,
     installRoute(result,destination){
       if(routeLayer)map?.removeLayer(routeLayer);if(startLayer)map?.removeLayer(startLayer);
       routeLayer=null;startLayer=null;traveledLayer=null;remainingLayer=null;route=null;
@@ -80,10 +80,10 @@ export function createImmersiveMap(container,{onStep,onComing,onSelection=()=>{}
     if(!map)return;
     if(routeLayer)map.removeLayer(routeLayer);
     routeLayer=L.layerGroup().addTo(map);
-    L.polyline(result.coordinates.map(latlng),{color:'#F4F0E8',weight:11,opacity:1,interactive:false,className:'guidance-route-outline'}).addTo(routeLayer);
-    traveledLayer=L.polyline([],{color:'#858d85',weight:6,opacity:1,interactive:false,className:'guidance-route-traveled'}).addTo(routeLayer);
-    remainingLayer=L.polyline(result.coordinates.map(latlng),{color:'#145bc5',weight:7,opacity:1,interactive:false,className:'guidance-route-remaining'}).addTo(routeLayer);
-    L.circleMarker(latlng(result.coordinates.at(-1)),{radius:8,color:'#fff',weight:3,fillColor:'#273b31',fillOpacity:1,interactive:false}).bindTooltip('Arrivée').addTo(routeLayer);
+    L.polyline(result.coordinates.map(latlng),{color:'#f5f1e9',weight:11,opacity:1,interactive:false,className:'guidance-route-outline'}).addTo(routeLayer);
+    traveledLayer=L.polyline([],{color:'#b96f48',weight:6,opacity:1,interactive:false,className:'guidance-route-traveled'}).addTo(routeLayer);
+    remainingLayer=L.polyline(result.coordinates.map(latlng),{color:'#4e8595',weight:7,opacity:1,interactive:false,className:'guidance-route-remaining'}).addTo(routeLayer);
+    L.circleMarker(latlng(result.coordinates.at(-1)),{radius:8,color:'#fff',weight:3,fillColor:'#38583b',fillOpacity:1,interactive:false}).bindTooltip('Arrivée').addTo(routeLayer);
     if(startLayer)map.removeLayer(startLayer);
     startLayer=L.circleMarker(latlng(result.coordinates[0]),{radius:7,color:'#273B31',weight:3,fillColor:'#F4F0E8',fillOpacity:1}).bindTooltip('Départ').addTo(map);
   }
@@ -184,7 +184,16 @@ export function createImmersiveMap(container,{onStep,onComing,onSelection=()=>{}
   }
   q('#map-in').addEventListener('click',()=>map?.zoomIn());q('#map-out').addEventListener('click',()=>map?.zoomOut());q('#map-reset').addEventListener('click',()=>{if(guidance.getState().wanted)q('#guidanceOverview').click();else fit();});
   q('#retryMap').addEventListener('click',()=>{if(map){tileErrors=0;tileLayer?.redraw();q('#retryMap').hidden=true;q('#mapStatus').textContent='Rechargement du fond…';}else load();});
-  function stopTracking(message='Suivi arrêté. Le trajet reste consultable.'){guidance.stop(message);}
+  function clearRoute(){
+    requestId++;router.cancel();route=null;
+    if(routeLayer)map?.removeLayer(routeLayer);
+    if(startLayer)map?.removeLayer(startLayer);
+    routeLayer=null;startLayer=null;traveledLayer=null;remainingLayer=null;
+    q('#walkingResult').hidden=true;q('#walkingProgress').hidden=true;
+    q('#calculateWalking').disabled=false;q('#cancelWalkingRequest').hidden=true;
+    status('Itinéraire effacé.');
+  }
+  function stopTracking(message='Suivi arrêté.'){guidance.stop(message);clearRoute();}
   let previewRequest = 0;
   async function showAuthorizedPosition() {
     const own = ++previewRequest;
@@ -234,7 +243,7 @@ export function createImmersiveMap(container,{onStep,onComing,onSelection=()=>{}
   q('#walkingStart').addEventListener('change',()=>q('#customStartFields').hidden=q('#walkingStart').value!=='custom');
   q('#pickStart').addEventListener('click',()=>{if(!map){status('Le plan est indisponible. Saisissez les coordonnées du départ.',true);q('#walkingStart').value='custom';q('#customStartFields').hidden=false;return;}pickMode=true;setPosition('compact');q('#mapStatus').textContent='Touchez le plan pour choisir votre départ, ou annulez avec Échap.';q('.atlas-frame').focus();});
   q('#useWalkingLocation').addEventListener('click',async()=>{status('Recherche de votre position…');try{await locate();q('#walkingStart').value='gps';q('#customStartFields').hidden=true;status('Position prête. Vous pouvez calculer le trajet.');}catch(e){status(e.message,true);}});
-  async function calculate(event){event?.preventDefault();const id=++requestId;router.cancel();stopTracking('');q('#walkingResult').hidden=true;q('#calculateWalking').disabled=true;q('#cancelWalkingRequest').hidden=false;status('Calcul du trajet piéton…');if(routeLayer)map?.removeLayer(routeLayer);if(startLayer)map?.removeLayer(startLayer);route=null;
+  async function calculate(event){event?.preventDefault();const id=++requestId;router.cancel();guidance.stop('');q('#walkingResult').hidden=true;q('#calculateWalking').disabled=true;q('#cancelWalkingRequest').hidden=false;status('Calcul du trajet piéton…');if(routeLayer)map?.removeLayer(routeLayer);if(startLayer)map?.removeLayer(startLayer);route=null;
     try{const mode=q('#walkingStart').value;let start;if(mode==='gps')start=lastLocation&&Date.now()-lastLocation.timestamp<15000?lastLocation.coordinates:await locate();else if(mode==='custom'){const a=q('#startLatitude').value,b=q('#startLongitude').value;if(!a.trim()||!b.trim())throw Error('Renseignez la latitude et la longitude du départ.');start=[Number(b),Number(a)];}else start=MAP_PLACES.find(p=>p.id===mode)?.coordinates;
       if(id!==requestId)return;
       const result=await router.calculate(start,selected.coordinates);if(id!==requestId)return;route={...result,destinationId:selected.id};
@@ -247,7 +256,7 @@ export function createImmersiveMap(container,{onStep,onComing,onSelection=()=>{}
   q('#startGuidance').addEventListener('click',()=>guidance.startExisting());
   q('#stopGuidance').addEventListener('click',()=>stopTracking());
   q('#recalculateWalking').addEventListener('click',()=>q('#guidanceRecalculate').click());
-  q('#clearWalking').addEventListener('click',()=>{requestId++;router.cancel();stopTracking('');route=null;if(routeLayer)map?.removeLayer(routeLayer);if(startLayer)map?.removeLayer(startLayer);q('#walkingResult').hidden=true;status('Itinéraire effacé.');});
+  q('#clearWalking').addEventListener('click',()=>{guidance.stop('');clearRoute();});
   const observer=new ResizeObserver(()=>{if(active&&map){map.invalidateSize({pan:false});}});observer.observe(container);
   desktop.addEventListener('change',()=>{setPosition(position);if(active){map?.invalidateSize({pan:false});if(!guidance.getState().wanted)fit();}});
   setPosition('compact');

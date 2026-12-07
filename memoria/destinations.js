@@ -1,4 +1,4 @@
-import { CITIES, stopCount } from '../content/cities.js';
+import { CITIES, stopCount } from '../content/cities.js?v=51';
 import { directionsURL } from './immersive-map.js?v=45';
 import { loadLeaflet } from './leaflet-loader.js?v=33';
 import { MAP_CONFIG } from './config.js?v=33';
@@ -9,11 +9,16 @@ export const walkURL = (city, index) => '#balade/' + city.id + '?etape=' + (inde
 export const mapURL = city => '#carte?ville=' + city.id;
 
 export function cityCards() {
-  return CITIES.map(city => `<a class="destination-card" data-city="${city.id}" href="${cityURL(city)}">
-    <img src="${city.cover}" alt="" decoding="async">
-    <span class="destination-region"><span class="card-locality">${city.region}</span><span class="card-itinerary">${stopCount(city)} · ≈ ${city.minutes} min</span></span><span class="round-arrow" aria-hidden="true">${icon('arrow')}</span>
-    <h3 class="glass-title">${city.name}</h3>
-  </a>`).join('');
+  return CITIES.map(city => {
+    const available = city.id === 'corti';
+    const tag = available ? 'a' : 'article';
+    const coverURL = new URL('../' + city.cover, import.meta.url).href;
+    return `<${tag} class="destination-card${available ? '' : ' is-locked'}" data-city="${city.id}" style="--city-photo:url('${coverURL}')" ${available ? `href="${cityURL(city)}"` : ''}>
+      <span class="destination-region">${available ? stopCount(city) : 'Prochainement'}</span>
+      <span class="card-symbol" aria-hidden="true">${icon(available ? 'arrow' : 'lock')}</span>
+      <h2 class="glass-title">${city.name}</h2>
+    </${tag}>`;
+  }).join('');
 }
 
 function photoFigure(photo, showTitle = true) {
@@ -23,16 +28,22 @@ function photoFigure(photo, showTitle = true) {
 
 export function cityDetail(city) {
   const start = city.id === 'corti' ? '#etape/iut' : walkURL(city,0);
+  const panorama = city.panorama ?? { src: city.cover, alt: city.alt };
   return `<article class="city-profile">
-    <div class="city-panorama"><img src="${city.photos[0].src}" alt="${city.photos[0].alt}"></div>
+    <div class="city-panorama">
+      <img src="${panorama.src}" alt="${panorama.alt}" fetchpriority="high">
+      <div class="city-blur" aria-hidden="true"><img src="${panorama.src}" alt=""></div>
+    </div>
     <a class="city-close" href="#parcourir" aria-label="Retour aux villes">${icon('close')}</a>
-    <div class="city-info"><p class="city-region">${icon('pin')} ${city.region}</p>
+    <p class="city-location">${icon('pin')} ${city.region}</p>
+    <div class="city-info">
       <h1 id="cityTitle">${city.name}</h1><p class="city-theme">${city.theme}</p>
       <div class="city-actions"><a class="start-walk" href="${start}">Commencer ${icon('arrow')}</a><a class="map-circle" href="${mapURL(city)}" aria-label="Voir ${city.name} sur la carte">${icon('map')}</a></div>
-      <dl class="city-stats"><div><dt>Étapes du parcours</dt><dd>${city.stops.length}</dd></div><div><dt>Durée estimée</dt><dd>${city.minutes} <small>min</small></dd></div></dl>
-    </div></article>
-    <div class="city-editorial"><section class="city-intro"><h2>Le parcours</h2><p>${city.description}</p><small>La durée inclut les pauses de découverte.</small></section>
-    <section class="city-gallery"><h2>${city.name} en images</h2><div class="photo-grid">${city.photos.map(photo => photoFigure(photo)).join('')}</div></section></div>`;
+      <dl class="city-stats"><div><dt>${city.stops.length === 1 ? 'Étape' : 'Étapes'}</dt><dd>${city.stops.length}</dd></div><div><dt>Durée estimée</dt><dd>${city.minutes} <small>min</small></dd></div></dl>
+      <div class="city-intro"><p>${city.description}</p><small>La durée inclut les pauses de découverte.</small></div>
+    </div>
+    <section class="city-gallery" aria-label="${city.name} en images"><div class="photo-grid">${city.photos.map(photo => photoFigure(photo)).join('')}</div></section>
+  </article>`;
 }
 
 export function walkDetail(city, index) {

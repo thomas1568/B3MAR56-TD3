@@ -33,7 +33,7 @@ html.ar-session, body.ar-session { background: transparent !important; }
 .ar-heading { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
 #arToolbar .brand-mini { font: 23px/1.2 Georgia, serif; color: var(--green); }
 #arToolbar .brand-mini small { font: 8px/1.5 var(--sans); letter-spacing: .13em; color: var(--muted); margin: 0 0 5px; }
-.brand-mini em { color: var(--copper); font-weight: 400; }
+.brand-mini .brand-logo { width:95px; }
 .ar-quick-actions { display: flex; gap: 7px; align-items: center; }
 #arToolbar button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; color: var(--green); background: #ebe5d9cc; border: 1px solid #d3d7c9; font: 12px var(--sans); }
 #arToolbar button:hover { background: #dfdfd0; }

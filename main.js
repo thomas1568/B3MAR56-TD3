@@ -1,7 +1,23 @@
 import { IUT_STEP } from './content/iut.js?v=33';
 import { createExperience } from './memoria/experience.js?v=33';
-import { createShell } from './memoria/shell.js?v=46';
+import { createShell } from './memoria/shell.js?v=52';
 import { createSystemARAccess } from './memoria/system-ar.js?v=33';
+
+// Some local Futura PT Light editions omit Latin accents. Use the complete
+// bundled face for the whole text if any of these glyphs uses a fallback.
+document.fonts?.load('300 48px "Memoria Futura"').then(faces => {
+  if (!faces.length) return;
+  const context = document.createElement('canvas').getContext('2d');
+  if (!context) return;
+  function widths(fallback) {
+    context.font = `300 48px "Memoria Futura", ${fallback}`;
+    return Array.from('àâäçéèêëîïìôöùûüÿœæÀÂÄÇÉÈÊËÎÏÌÔÖÙÛÜŸŒÆ', char => context.measureText(char).width);
+  }
+  const serif = widths('serif');
+  if (widths('monospace').every((width, i) => width === serif[i])) {
+    document.documentElement.classList.add('has-futura');
+  }
+}).catch(() => { /* The bundled font is already the default. */ });
 
 // Three.js and the XR engine are fetched when the visitor opens an experience.
 let runtime=null, pending=null, systemAR=null;

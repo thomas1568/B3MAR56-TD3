@@ -111,7 +111,11 @@ try {
     await until('document.getElementById("appView").dataset.screen==="city"');
   }
   async function startCorti() { await openCorti(); await clickSelector('#cityDetail .start-walk'); }
-  await nav(); await openProfile(); await shot('welcome-mobile');
+  await nav();
+  await until('document.querySelector(".travel-brand > img:only-child")?.naturalWidth === 508');
+  await ev('document.fonts.ready');
+  assert.equal(await ev('document.fonts.check(\'300 16px "Memoria Jost"\', "Écouter à Bastìa")'),true);
+  await openProfile(); await shot('welcome-mobile');
   await click('signupButton'); assert.equal(await ev('document.getElementById("onboardingSetup").hidden'),false);
   assert.equal(await ev('getComputedStyle(document.getElementById("pseudoInput")).fontSize'),'16px');
   assert.equal(await ev('document.querySelector("meta[name=viewport]").content.includes("user-scalable=no")'),false);
@@ -195,13 +199,11 @@ try {
   await click('tab-home');
   await until('document.getElementById("tab-home").getAttribute("aria-current")==="page"');
   const scroll=await ev('document.getElementById("appView").scrollTop=680;document.getElementById("appView").scrollTop');
-  assert.match(await ev('document.querySelector("#homePlaces [data-city=corti] img").src'),/corti-paysage/);
-  await openCorti(); await input('exploreSearch','Palazzu');
-  assert.equal(await ev('document.querySelectorAll("#explorePlaces article").length'),1);
+  assert.equal(await ev('document.querySelectorAll("#page-home .destination-card").length'),0);
+  await openCorti();
   await click('tab-home'); assert.equal(await ev('document.getElementById("appView").scrollTop'),scroll);
   await ev('history.back()'); await until('document.getElementById("appView").dataset.screen==="city"');
-  assert.equal(await ev('document.getElementById("exploreSearch").value'),'Palazzu');
-  await input('exploreSearch','');
+  assert.equal(await ev('document.getElementById("cityTitle").textContent'),"Corti");
   await ev('history.forward()'); await until('document.getElementById("appView").dataset.screen==="home"');
   // Audio is started by a real user gesture and remains active across the app.
   await openListen();
@@ -309,6 +311,8 @@ try {
   await click('guidanceResume');await until('document.getElementById("cityMap").dataset.tracking==="true"');
   await click('guidanceStop');
   assert.equal(await ev('document.getElementById("cityMap").dataset.tracking'),'false');assert.equal(await ev('window.__gpsFixture.cleared'),true);
+  assert.equal(await ev('document.querySelectorAll(".guidance-route-remaining,.guidance-route-traveled,.guidance-route-outline").length'),0);
+  assert.equal(await ev('document.getElementById("walkingResult").hidden'),true);
   await ev('Date.now=window.__realNow');
   // A callback delivered after stop cannot restart or advance guidance.
   await ev('document.getElementById("startGuidance").click();window.__lateGPS=window.__gpsFixture.initialSuccess;document.getElementById("clearWalking").click();window.__lateGPS({coords:{latitude:42.297383,longitude:9.154338,accuracy:8},timestamp:Date.now()});');
@@ -404,6 +408,8 @@ try {
   for(const [width,height]of[[320,740],[390,844],[768,1024],[1440,1000]]) {
     await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<900});
     await click('tab-home');await ev('document.getElementById("appView").scrollTop=0');await shot('home-'+width);
+    assert.equal(await ev('getComputedStyle(appView).backgroundImage'),'none');
+    assert.equal(await ev('getComputedStyle(appView).backgroundColor'),'rgb(39, 59, 49)');
     assert.equal(await ev('document.getElementById("appView").scrollWidth>innerWidth'),false,await ev('JSON.stringify({width:innerWidth,scroll:document.getElementById("appView").scrollWidth,wide:[...document.querySelectorAll("#appView *")].filter(n=>n.getBoundingClientRect().right>innerWidth+.5).slice(0,30).map(n=>({tag:n.tagName,id:n.id,class:n.className,right:n.getBoundingClientRect().right,width:n.getBoundingClientRect().width}))})'));
     assert.ok(await ev('[...document.querySelectorAll("#appDock button")].every(b=>{const r=b.getBoundingClientRect();return r.width>=44&&r.height>=44&&r.left>=0&&r.right<=innerWidth;})'));
 
@@ -425,32 +431,30 @@ try {
 
     await click('tab-explore');
     assert.deepEqual(await ev('[...document.querySelectorAll("#page-explore .glass-title")].map(n=>n.textContent)'),['Corti','Aiacciu','Bastìa']);
-    for (const id of ['aiacciu','bastia']) {
-      await clickSelector('#page-explore [data-city='+id+']');
-      await until('document.getElementById("appView").dataset.screen==="city"');
-      assert.equal(await ev('document.querySelectorAll("#cityDetail .travel-photo").length'),2);
-      await clickSelector('#cityDetail .start-walk');
-      await until('location.hash.endsWith("etape=1")');
-      await clickSelector('.walk-controls .start-walk');
-      await until('location.hash.endsWith("etape=2")');
-      await clickSelector('.walk-controls .start-walk');
-      await until('document.getElementById("appView").dataset.screen==="city"');
-      await clickSelector('.city-close');
-      await until('document.getElementById("appView").dataset.screen==="explore"');
-    }
+    assert.equal(await ev('document.querySelectorAll("#page-explore .destination-card.is-locked").length'),2);
+    assert.ok(await ev(`[...document.querySelectorAll('.destination-card.is-locked')].every(card => {
+      const rect = card.getBoundingClientRect(), lock = card.querySelector('.card-symbol').getBoundingClientRect();
+      return Math.abs(lock.left + lock.width/2 - rect.left - rect.width/2) < 1 &&
+        Math.abs(lock.top + lock.height/2 - rect.top - rect.height/2) < 1;
+    })`));
+    assert.equal(await ev('document.querySelectorAll("#page-explore .destination-card.is-locked a").length'),0);
+    assert.equal(await ev('document.querySelectorAll("#page-explore > .destination-card").length'),3);
+    assert.match(await ev('getComputedStyle(document.querySelector(".destination-card"),"::before").filter'),/blur/);
+    await ev(`Promise.all([...document.querySelectorAll('#page-explore .destination-card')].map(card => {
+      const url = getComputedStyle(card, '::before').backgroundImage.slice(5, -2);
+      const image = new Image(); image.src = url; return image.decode();
+    }))`);
     await openCorti();
-    await click('filterAvailable');
-    assert.equal(await ev('document.querySelectorAll("#explorePlaces article").length'),1);
-    assert.equal(await ev('document.querySelector("#explorePlaces .carousel-controls").hidden'),true);
-    await click('filterComing');
-    assert.equal(await ev('document.querySelector("#explorePlaces article").dataset.place'),'palazzu');
-    await click('filterAll');
-    await input('exploreSearch','zzzzzz');
-    assert.equal(await ev('document.getElementById("explorePlaces").hidden'),true);
-    assert.equal(await ev('document.getElementById("exploreEmpty").hidden'),false);
-    await input('exploreSearch','');
-    assert.equal(await ev('document.querySelectorAll("#explorePlaces article").length'),2);
-    assert.equal(await ev('document.querySelectorAll("#homePlaces .destination-card").length'),3);
+    await until('document.querySelector(".city-panorama img")?.naturalWidth > 0');
+    assert.ok(await ev('[...document.querySelectorAll(".city-panorama img")].every(img => img.src.endsWith("/assets/photos/corti-ville-haute.jpg"))'));
+    assert.equal(await ev('getComputedStyle(appView).backgroundColor'),'rgb(39, 59, 49)');
+    assert.equal(await ev('getComputedStyle(document.querySelector(".city-panorama img")).filter'),'none');
+    assert.match(await ev('getComputedStyle(document.querySelector(".city-blur")).maskImage'),/gradient/);
+    await ev('document.getElementById("appView").scrollTo({top:0,behavior:"instant"})');
+    await shot('ville-corti-'+width);
+    assert.equal(await ev('document.querySelector("#cortiPlaces")'),null);
+    assert.ok(await ev('document.querySelector("#cityDetail .city-gallery img") !== null'));
+    assert.equal(await ev('document.querySelectorAll("#page-home .destination-card").length'),0);
     for(const page of ['explore','listen','profile']){if(page==='listen')await openListen();else if(page==='profile')await openProfile();else await click('tab-'+page);assert.equal(await ev('document.getElementById("appView").scrollWidth>innerWidth'),false);await shot(page+'-'+width);}
 
     await click('profileSettings-account');
@@ -474,6 +478,13 @@ try {
     await click('profileSettingsBack');
     await shot('profile-settings-'+width);
     await click('tab-route');await ev('document.querySelector(".sheet-positions [data-position=compact]").click()');await click('map-reset');await shot('map-'+width);
+    assert.equal(await ev(`(() => {
+      const badge = document.querySelector('.map-city-picker');
+      const box = badge.getBoundingClientRect();
+      const centerY = rect => rect.top + rect.height / 2;
+      return box.height >= 44 && [...badge.children].every(child =>
+        Math.abs(centerY(child.getBoundingClientRect()) - centerY(box)) < 1);
+    })()`),true,'Corti et son icône sont centrés à '+width+' px');
     assert.ok(await ev('(()=>{const n=document.querySelector(".leaflet-control-attribution a"),r=n.getBoundingClientRect(),h=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return h===n||n.contains(h);})()'),'Cartographic attribution must remain visible and clickable');
     assert.equal(await ev('document.querySelector(".sheet-handle").getClientRects().length>0'),true);
   }
@@ -543,9 +554,9 @@ try {
   assert.ok(androidLink.includes(encodeURIComponent('/B3MAR56-TD3/#etape/iut?vue=360')));
   await ev('document.getElementById("systemARLink").scrollIntoView({block:"center",behavior:"instant"})');await shot('native-android-mobile');
   await click('backToApp');await openCorti();
-  await ev('document.querySelector("#explorePlaces [data-place=iut] .map-link").id="testMapAction"');
+  await ev('document.querySelector("#cityDetail .map-circle").id="testMapAction"');
   await ev('document.getElementById("testMapAction").scrollIntoView({block:"center",behavior:"instant"})');await shot('map-action-mobile');
-  await click('testMapAction');await until('document.getElementById("mapPlaceTitle").textContent==="IUT de Corse"');
+  await click('testMapAction');await until('!document.getElementById("page-route").hidden && document.querySelectorAll(".leaflet-place-icon").length===2');
   assert.equal(await ev('document.querySelectorAll(".leaflet-place-icon").length'),2);
 
   assert.equal(errors.length,0,JSON.stringify(errors));

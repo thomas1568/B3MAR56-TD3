@@ -4,7 +4,7 @@ import { validCoordinate, distanceBetween } from './routing.js?v=45';
 
 export function createWalkingGuidance({
   container, places, router, getMap, getLeaflet, getRoute, installRoute, drawProgress,
-  onStep, onOverview, onCompact, onChoosePlace, onManual, isActive,
+  onStep, onOverview, onCompact, onChoosePlace, onManual, onStop, isActive,
 }) {
   const q = selector => container.querySelector(selector);
   const sheet = q('.atlas-sheet');
@@ -320,7 +320,7 @@ export function createWalkingGuidance({
   }
   q('#guidanceChange').addEventListener('click', () => { stop(''); onChoosePlace(); });
   q('#prepareWalking').addEventListener('click', () => { stop(''); onManual(); });
-  q('#guidanceStop').addEventListener('click', () => { stop(); onChoosePlace(); });
+  q('#guidanceStop').addEventListener('click', () => { stop(''); onStop(); });
   q('#guidanceExternal').addEventListener('click', pause);
   q('#guidanceReload').addEventListener('click', () => { stop(''); location.reload(); });
   q('#guidanceResume').addEventListener('click', () => { if (document.hidden || !isActive()) return; fix = null; startWatch(); });

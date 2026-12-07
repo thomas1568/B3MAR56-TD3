@@ -19,6 +19,7 @@ const bastiaPhotos = [
 export const CITIES = [
   { id: 'corti', name: 'Corti', region: 'Centre Corse', theme: 'Entre pierre et montagne', minutes: 15,
     cover: 'assets/photos/corti-paysage.jpg', alt: 'La ville haute de Corti, sa citadelle et les crêtes boisées',
+    panorama: { src: 'assets/photos/corti-ville-haute.jpg', alt: 'La citadelle de Corti et le clocher au-dessus des maisons de la ville haute, sous un ciel bleu' },
     description: 'Au pied de la citadelle, le campus Grimaldi raconte une autre histoire de Corti. Cinq repères à découvrir sur les traces de l’université corse.',
     stops: CORTE_STOPS.filter(stop => stop.available), photos: CORTE_PHOTOS },
   { id: 'aiacciu', name: 'Aiacciu', region: 'Corse-du-Sud', theme: 'Des quais à la vieille ville', minutes: 30,
