@@ -110,29 +110,16 @@ a.destination-card .card-symbol .icon { transform:rotate(-40deg); }
 #appView .resume-card h2 { color:var(--green); }
 #appView.is-travel .home-tools a,#appView.is-travel .resume-card { color:var(--ink); }
 .walk-layout h1,.walk-layout .city-region,.walk-layout section>p:not(.city-region),.walk-back,.walk-directions { color:var(--ivory); }
-/* Keep the city gallery in its own scroll area above the navigation. */
-#content:has(> #appView[data-screen="city"]:not([hidden])) {
-  display:grid; grid-template-rows:minmax(0,1fr) auto auto;
-  background:var(--forest-deep);
-}
 #appView[data-screen="city"] {
-  grid-row:1; min-height:0; height:auto; padding-bottom:0;
-  overscroll-behavior-y:none; scroll-padding-block:12px;
-}
-#appView[data-screen="city"] ~ #audioDock {
-  grid-row:2; position:static; width:min(580px,calc(100% - 28px)); justify-self:center;
-}
-#appView[data-screen="city"] ~ #appDock {
-  grid-row:3; position:static; justify-self:center; transform:none;
-  margin-block:8px calc(12px + env(safe-area-inset-bottom,0px));
+  padding-bottom:0; background:var(--forest-deep); overscroll-behavior-y:none;
 }
 #appView .city-page { min-height:0; padding-top:0; max-width:1000px; margin-inline:auto; }
 .city-profile {
   --clear-height:clamp(280px,41svh,440px);
   --photo-height:calc(var(--clear-height) + 150px);
   --photo-focus:32% center;
-  position:relative; isolation:isolate; overflow:hidden; padding:var(--clear-height) clamp(18px,4vw,48px) 28px;
-  border-radius:32px; background:var(--forest-deep); color:var(--ivory);
+  position:relative; isolation:isolate; overflow:hidden; padding:var(--clear-height) clamp(18px,4vw,48px) calc(var(--dock-clearance) - 32px);
+  border-radius:32px 32px 0 0; background:var(--forest-deep); color:var(--ivory);
 }
 .city-panorama { position:absolute; inset:0 0 auto; height:calc(var(--clear-height) + 480px); overflow:hidden; z-index:-1; pointer-events:none; }
 .city-panorama img { display:block; position:absolute; inset:0; width:100%; height:var(--photo-height); object-fit:cover; object-position:var(--photo-focus); }
@@ -288,7 +275,7 @@ a.destination-card .card-symbol .icon { transform:rotate(-40deg); }
   .home-tools { gap:10px; }.home-tools a { padding:13px; gap:9px; }.utility-icon { width:35px; height:35px; }
   .home-tools strong { font-size:18px; }.home-tools small { font-size:12px; }
   #appView[data-screen="city"]>.app-header { display:none; }
-  .city-profile { --clear-height:clamp(255px,40svh,390px); border-radius:0 0 24px 24px; margin-inline:calc(-1 * var(--travel-edge)); padding-inline:max(18px,env(safe-area-inset-left),env(safe-area-inset-right)); }
+  .city-profile { --clear-height:clamp(255px,40svh,390px); border-radius:0; margin-inline:calc(-1 * var(--travel-edge)); padding-inline:max(18px,env(safe-area-inset-left),env(safe-area-inset-right)); }
   .city-location,.city-close { top:max(14px,env(safe-area-inset-top)); }
   .city-info h1 { font-size:54px; }
   .walk-layout { grid-template-columns:1fr; }.walk-layout section>p:not(.city-region) { font-size:17px; }
