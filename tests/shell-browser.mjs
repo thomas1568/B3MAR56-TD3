@@ -104,7 +104,10 @@ try {
     await click('headerProfile'); await click('profileMenuProfile');
   }
   async function openListen() {
-    await click('tab-explore'); await clickSelector('#page-explore a[href="#ecouter"]');
+    await click('tab-explore');
+    assert.equal(await ev('document.querySelector("#page-explore .explore-listen")'),null);
+    await ev('location.hash="#ecouter"');
+    await until('document.getElementById("appView").dataset.screen==="listen"');
   }
   async function openCorti() {
     await click('tab-explore'); await clickSelector('#page-explore [data-city=corti]');
@@ -144,7 +147,7 @@ try {
   assert.deepEqual(await ev('[...document.querySelectorAll("#appDock button")].map(b=>b.textContent.trim())'),['Accueil','Carte','Parcourir']);
   await until('document.querySelector(".island-photo").naturalWidth>100');
   assert.match(await ev('document.querySelector(".island-photo").getAttribute("src")'),/corti-paysage/);
-  assert.match(await ev('document.getElementById("homeTitle").textContent'),/La Corse,à pied/);
+  assert.equal(await ev('document.getElementById("homeTitle").textContent'),'La Corse,à pied.');
   // Real pointer drags select an arbitrary tab without generating a second click.
   async function drag(from, to, cancel = false) {
     await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[from]});
@@ -401,6 +404,14 @@ try {
   assert.ok(await ev('location.pathname.startsWith("/B3MAR56-TD3/")'));
   assert.equal(await ev('performance.getEntriesByType("resource").some(r=>/three\.module|three\.core|GLTFLoader/.test(r.name))'),false);
   await click('tab-home');await startCorti();await until('!document.getElementById("stepSection").hidden');
+  for (const [width,height] of [[320,740],[1440,1000],[390,844]]) {
+    await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<900});
+    await ev('document.getElementById("homeView").scrollTop=0');
+    await shot('iut-intro-'+width);
+    assert.ok(await ev('homeView.scrollWidth<=homeView.clientWidth && homeView.getBoundingClientRect().bottom<=experienceDock.getBoundingClientRect().top'));
+  }
+  await ev('document.querySelector(".start-panel").scrollIntoView({block:"start",behavior:"instant"})');
+  await shot('iut-prepare-mobile');
   await until('document.getElementById("arAvailability").textContent.indexOf("Préparation")<0');
   assert.equal(await ev('document.querySelectorAll("#pointList button").length'),5);
   await ev('document.querySelector("#pointList button").click()');await until('!document.getElementById("poiModal").hidden');
@@ -542,7 +553,8 @@ try {
   await until('document.getElementById("onboarding").hidden');
   assert.match(await ev('document.getElementById("greeting").textContent'),/Mattea/);
   assert.ok(await ev('!!document.querySelector("#profileDropdownMenu img")'));
-  assert.match(await ev('document.getElementById("resumeDescription").textContent'),/1 repère/);
+  assert.equal(await ev('document.getElementById("resumeCard") === null'),true);
+  assert.equal(await ev('document.getElementById("routeProgress").value'),1);
   assert.ok(calls.includes('/auth/v1/signup') && calls.includes('/rest/v1/memoria_progress'));
   await openProfile(); await click('profileSettings-identity'); await ev('document.querySelector("[data-avatar=montagne]").click()'); await until('!document.querySelector("#profileDropdownMenu img")');
   await until('!document.getElementById("saveProfileButton").disabled');

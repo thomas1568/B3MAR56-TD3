@@ -59,7 +59,8 @@ try{
   assert.equal(await ev('document.getElementById("startupFallback").hidden'),true);
   assert.equal(await ev('document.getElementById("appView").inert'),false);
   assert.match(await ev('document.getElementById("greeting").textContent'),/Visiteur/);
-  assert.match(await ev('document.getElementById("resumeDescription").textContent'),/1 rep/);
+  assert.equal(await ev('document.getElementById("resumeCard") === null'),true);
+  assert.equal(await ev('document.getElementById("routeProgress").value'),1);
   assert.equal(await ev('location.search'),'');
   assert.equal(legacyRequests,1);
   assert.equal(errors.length,0,JSON.stringify(errors));

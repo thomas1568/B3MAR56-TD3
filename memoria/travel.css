@@ -29,8 +29,8 @@
 #appView.is-home > .app-header {
   position:absolute; inset:env(safe-area-inset-top,0px) var(--edge) auto;
 }
-.is-home .header-end { margin-left:auto; }
-.is-home .travel-brand,.is-home .header-location { display:none; }
+:is(.is-home,[data-screen="explore"]) .header-end { margin-left:auto; }
+:is(.is-home,[data-screen="explore"]) .travel-brand,.is-home .header-location { display:none; }
 #appView .travel-home { padding:0; height:100%; min-height:0; }
 .island-hero {
   isolation:isolate; position:relative; display:grid; align-items:center;
@@ -116,7 +116,6 @@ a.destination-card .card-symbol .icon { transform:rotate(-40deg); }
 }
 #appView [data-city=aiacciu] .glass-title { font-size:29.8cqw; }
 #appView [data-city=bastia] .glass-title { font-size:34.8cqw; }
-.explore-listen { display:flex; align-items:center; min-height:46px; color:var(--ivory); text-underline-offset:4px; }
 @media(max-height:650px) {
   .island-hero { padding-block:calc(74px + env(safe-area-inset-top,0px)) var(--dock-clearance); }
   .island-copy h1 { font-size:min(13vw,11dvh); margin-bottom:14px; }
@@ -129,9 +128,6 @@ a.destination-card .card-symbol .icon { transform:rotate(-40deg); }
   .island-hero::before { background:linear-gradient(90deg,#050606ed,transparent); }
   .travel-kicker { margin-bottom:6px; }
 }
-#appView .resume-card { margin:20px 0 0; background:#e1e9d8; }
-#appView .resume-card h2 { color:var(--green); }
-#appView.is-travel .resume-card { color:var(--ink); }
 .walk-layout h1,.walk-layout .city-region,.walk-layout section>p:not(.city-region),.walk-back,.walk-directions { color:var(--ivory); }
 #appView[data-screen="city"] {
   padding-bottom:0; background:var(--forest-deep); overscroll-behavior-y:none;
@@ -273,7 +269,7 @@ html,body,#content,#appIntro.app-intro { background:var(--night); }
 #appIntro.app-intro { color:var(--ivory); background:radial-gradient(ellipse at top,#202120,transparent 70%),var(--night); }
 #appIntro :is(.intro-tagline,button) { color:var(--ivory); }
 #appIntro button { background:transparent; }
-:is(#onboarding,#homeView,#page-profile,#page-listen,.content-card,#cityMap .atlas-sheet,.resume-card,.coastal-sheet,.guidance-panel,.map-feedback) {
+:is(#onboarding,#homeView,#page-profile,#page-listen,.content-card,#cityMap .atlas-sheet,.coastal-sheet,.guidance-panel,.map-feedback) {
   color-scheme:dark; --paper:#121314; --surface:#202224; --beige:#282b2c;
   --green:#f6f5f2; --ink:#f4f3ef; --muted:#c0c3c4; --line:#ffffff30; --copper-ink:#ffb38f;
   color:var(--ink);
@@ -286,10 +282,9 @@ html,body,#content,#appIntro.app-intro { background:var(--night); }
 :is(#onboarding,#page-profile) .avatar img { background:transparent; }
 #page-profile .settings-stack-row:hover,.point-card:hover { background:#36393a; }
 #page-profile .profile-identity { padding:18px; border-radius:20px; }
-#appView .resume-card,#homeView :is(.start-panel,.listen-section,.point-visual-label),.content-card .media-placeholder {
+#homeView :is(.start-panel,.listen-section,.point-visual-label),.content-card .media-placeholder {
   background:var(--glass); border-color:#ffffff30;
 }
-#appView .resume-card .primary { color:var(--night); background:var(--ivory); }
 #content .form-message:not(:empty) { background:#24312e; color:#e4fff5; }
 #content .form-message.is-error { background:#401f1a; color:#ffd3c6; }
 #content input[aria-invalid=true] { background:#371c18 !important; color:white; }

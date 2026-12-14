@@ -10,7 +10,7 @@ import { cropGeometry, zoomCrop } from './photo-crop.js?v=33';
 import { CORTE_PHOTOS } from '../content/corte.js?v=33';
 import { createImmersiveMap } from './immersive-map.js?v=56';
 
-import { createPageMotion } from './motion.js?v=46';
+import { createPageMotion } from './motion.js?v=47';
 
 const icon = name => `<svg class="icon" aria-hidden="true"><use href="#icon-${name}"/></svg>`;
 const brandLogo = '<img class="brand-logo" src="assets/memoria-corte.png" width="508" height="186" alt="Memoria corte">';
@@ -48,8 +48,6 @@ export function createShell(experience, step) {
     <section id="page-explore" class="app-page explore-page" hidden aria-labelledby="exploreTitle">
       <h1 id="exploreTitle">Villes à découvrir</h1>
       ${cityCards()}
-      <a class="explore-listen" href="#ecouter" data-page="listen">Écouter les récits de Corti</a>
-      <article id="resumeCard" class="resume-card" hidden><span class="resume-thumbnail" aria-hidden="true">${icon('route')}</span><div><h2>Votre visite à Corti</h2><p id="resumeDescription"></p><progress id="resumeProgress" max="5" value="0" aria-label="Repères consultés à l’IUT"></progress></div><button id="resumeButton" class="primary" type="button">Reprendre ${icon('arrow')}</button></article>
     </section>
     <section id="page-city" class="app-page city-page" hidden aria-labelledby="cityTitle">
       <div id="cityDetail"></div>
@@ -248,7 +246,6 @@ export function createShell(experience, step) {
     const target = event.target.closest('[data-page]'); if (target) { event.preventDefault(); showPage(target.dataset.page); }
     const coming = event.target.closest('[data-coming]'); if (coming) openComing(coming.dataset.coming);
   });
-  el('resumeButton').addEventListener('click', () => startStep(true));
   el('profileResume').addEventListener('click', () => showPage('route'));
 
   function renderProfile(preview = null) {
@@ -263,10 +260,8 @@ export function createShell(experience, step) {
     el('profileStorageNote').textContent = state.connected ? 'Votre pseudo, votre image et votre progression sont enregistrés dans votre compte.' : 'Ce profil local n’est pas un compte connecté. Vos données ne sont pas synchronisées entre appareils.';
     el('connectFromProfile').hidden = state.connected; el('logoutButton').textContent = state.connected ? 'Se déconnecter' : 'Quitter le mode invité';
     const progress = state.profile.progress, count = progress.visited.length;
-    el('resumeCard').hidden = !progress.started;
-    el('resumeDescription').textContent = `L’IUT de Corse · ${count} repère${count === 1 ? '' : 's'} consulté${count === 1 ? '' : 's'} sur 5.`;
     cityMap?.updateNext(step.points.every(point => progress.visited.includes(point.id)) ? ['iut'] : []);
-    el('routeCount').textContent = count + ' / 5'; el('resumeProgress').value = count; el('routeProgress').value = count;
+    el('routeCount').textContent = count + ' / 5'; el('routeProgress').value = count;
     el('routeDescription').textContent = progress.started ? 'Reprenez les fiches déjà découvertes ou ouvrez un nouveau repère.' : 'Votre découverte commence sur le campus Grimaldi.';
     el('routeStartButton').firstChild.textContent = progress.started ? 'Reprendre l’étape ' : 'Découvrir l’étape ';
     el('profileProgressTitle').textContent = count === 5 ? 'Les cinq repères sont consultés.' : progress.started ? 'Votre découverte est en chemin.' : 'Le premier pas vous attend.';
