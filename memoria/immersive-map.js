@@ -174,11 +174,11 @@ export function createImmersiveMap(container,{onStep,onComing,onSelection=()=>{}
       for (const feature of data.features) {
         const tags = feature.tags, points = feature.coordinates.map(latlng);
         const base = {pane:'localBase', interactive:false};
-        if (tags.building) L.polygon(points,{...base,color:'#c4beb0',weight:.6,fillColor:'#d8cfbf',fillOpacity:.85}).addTo(group);
+        if (tags.building) L.polygon(points,{...base,color:'#505457',weight:.6,fillColor:'#303436',fillOpacity:.85}).addTo(group);
         else if (tags.waterway) L.polyline(points,{...base,color:'#83acb6',weight:6}).addTo(group);
         else if (tags.highway) {
           const footpath = ['footway','steps','path'].includes(tags.highway);
-          L.polyline(points,{...base,color:footpath?'#b9a489':'#fffdf7',weight:footpath?2:4,dashArray:footpath?'2 4':null}).addTo(group);
+          L.polyline(points,{...base,color:footpath?'#b1a28d':'#797e80',weight:footpath?2:4,dashArray:footpath?'2 4':null}).addTo(group);
         }
       }
       fallback = group;

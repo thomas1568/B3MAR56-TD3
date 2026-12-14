@@ -44,7 +44,7 @@ export function createAvatarPicker(form) {
   selection.prepend(portrait, name);
   fieldset.append(shuffle);
   root.append(intro, selection, fieldset, upload, live);
-  form.prepend(root);
+  form.querySelector('#pseudoHelp').after(root);
   choices.setAttribute('role', 'toolbar');
   choices.setAttribute('aria-label', 'Avatars de Corte');
   preview.setAttribute('role', 'img');

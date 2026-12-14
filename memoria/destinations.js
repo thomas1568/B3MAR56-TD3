@@ -21,9 +21,13 @@ export function cityCards() {
   }).join('');
 }
 
-function photoFigure(photo, showTitle = true) {
+function photoCredit(photo) {
+  return `<span><a href="${photo.source}" target="_blank" rel="noopener noreferrer">${photo.author}</a> · <a href="${photo.licenseURL}" target="_blank" rel="noopener noreferrer">${photo.license}</a></span>`;
+}
+
+function photoFigure(photo, showCredit = true) {
   return `<figure class="travel-photo"><img loading="lazy" decoding="async" src="${photo.src}" alt="${photo.alt}">
-    <figcaption>${showTitle ? `<strong>${photo.title}</strong>` : ''}<span><a href="${photo.source}" target="_blank" rel="noopener noreferrer">${photo.author}</a> · <a href="${photo.licenseURL}" target="_blank" rel="noopener noreferrer">${photo.license}</a></span></figcaption></figure>`;
+    ${showCredit ? `<figcaption>${photoCredit(photo)}</figcaption>` : ''}</figure>`;
 }
 
 export function cityDetail(city) {
@@ -40,9 +44,11 @@ export function cityDetail(city) {
       <h1 id="cityTitle">${city.name}</h1><p class="city-theme">${city.theme}</p>
       <div class="city-actions"><a class="start-walk" href="${start}">Commencer ${icon('arrow')}</a><a class="map-circle" href="${mapURL(city)}" aria-label="Voir ${city.name} sur la carte">${icon('map')}</a></div>
       <dl class="city-stats"><div><dt>${city.stops.length === 1 ? 'Étape' : 'Étapes'}</dt><dd>${city.stops.length}</dd></div><div><dt>Durée estimée</dt><dd>${city.minutes} <small>min</small></dd></div></dl>
-      <div class="city-intro"><p>${city.description}</p><small>La durée inclut les pauses de découverte.</small></div>
+      <div class="city-intro"><p>${city.description}</p><small>La durée inclut les pauses de découverte.</small>
+        <details><summary>Crédits photos</summary>${city.photos.map(photo => `<p>${photo.title} · ${photoCredit(photo)}</p>`).join('')}</details>
+      </div>
     </div>
-    <section class="city-gallery" aria-label="${city.name} en images"><div class="photo-grid">${city.photos.map(photo => photoFigure(photo)).join('')}</div></section>
+    <section class="city-gallery" aria-label="${city.name} en images"><div class="photo-grid">${city.photos.map(photo => photoFigure(photo,false)).join('')}</div></section>
   </article>`;
 }
 
@@ -50,7 +56,7 @@ export function walkDetail(city, index) {
   const stop = city.stops[index];
   const last = index === city.stops.length - 1;
   return `<a class="walk-back" href="${cityURL(city)}">← ${city.name}</a>
-    <div class="walk-layout"><div class="walk-visual">${photoFigure(stop.photo,false)}</div><section>
+    <div class="walk-layout"><div class="walk-visual">${photoFigure(stop.photo)}</div><section>
     <p class="city-region">${icon('route')} Étape ${index + 1} sur ${city.stops.length}</p><h1>${stop.title}</h1>
     <p>${stop.description}</p><a class="walk-directions" href="${directionsURL(stop)}" target="_blank" rel="noopener noreferrer">${icon('pin')} Itinéraire à pied ↗</a>
     <div class="walk-controls">${index ? `<a href="${walkURL(city,index - 1)}">Précédente</a>` : ''}

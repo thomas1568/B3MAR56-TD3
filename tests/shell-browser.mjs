@@ -104,7 +104,7 @@ try {
     await click('headerProfile'); await click('profileMenuProfile');
   }
   async function openListen() {
-    await click('tab-home'); await clickSelector('.home-tools a[href="#ecouter"]');
+    await click('tab-explore'); await clickSelector('#page-explore a[href="#ecouter"]');
   }
   async function openCorti() {
     await click('tab-explore'); await clickSelector('#page-explore [data-city=corti]');
@@ -120,6 +120,10 @@ try {
   assert.equal(await ev('getComputedStyle(document.getElementById("pseudoInput")).fontSize'),'16px');
   assert.equal(await ev('document.querySelector("meta[name=viewport]").content.includes("user-scalable=no")'),false);
   assert.equal(await ev('document.getElementById("onboardingAuth").hidden'),true);
+  assert.equal(await ev('onboarding.scrollWidth <= onboarding.clientWidth'),true);
+  await shot('setup-mobile');
+  await click('setupBack');
+  await click('signupButton');
   await input('pseudoInput','x'); await click('saveProfileButton');
   assert.equal(await ev('document.getElementById("pseudoInput").getAttribute("aria-invalid")'),'true');
   await input('pseudoInput','Lisandra');
@@ -416,8 +420,9 @@ try {
   for(const [width,height]of[[320,740],[390,844],[768,1024],[1440,1000]]) {
     await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<900});
     await click('tab-home');await ev('document.getElementById("appView").scrollTop=0');await shot('home-'+width);
+    assert.equal(await ev('appView.scrollHeight === appView.clientHeight && getComputedStyle(appView).overflowY === "clip"'),true);
     assert.equal(await ev('getComputedStyle(appView).backgroundImage'),'none');
-    assert.equal(await ev('getComputedStyle(appView).backgroundColor'),'rgb(39, 59, 49)');
+    assert.equal(await ev('getComputedStyle(appView).backgroundColor'),'rgb(8, 9, 9)');
     assert.equal(await ev('document.getElementById("appView").scrollWidth>innerWidth'),false,await ev('JSON.stringify({width:innerWidth,scroll:document.getElementById("appView").scrollWidth,wide:[...document.querySelectorAll("#appView *")].filter(n=>n.getBoundingClientRect().right>innerWidth+.5).slice(0,30).map(n=>({tag:n.tagName,id:n.id,class:n.className,right:n.getBoundingClientRect().right,width:n.getBoundingClientRect().width}))})'));
     assert.ok(await ev('[...document.querySelectorAll("#appDock button")].every(b=>{const r=b.getBoundingClientRect();return r.width>=44&&r.height>=44&&r.left>=0&&r.right<=innerWidth;})'));
 
@@ -455,13 +460,30 @@ try {
     await openCorti();
     await until('document.querySelector(".city-panorama img")?.naturalWidth > 0');
     assert.ok(await ev('[...document.querySelectorAll(".city-panorama img")].every(img => img.src.endsWith("/assets/photos/corti-ville-haute.jpg"))'));
-    assert.equal(await ev('getComputedStyle(appView).backgroundColor'),'rgb(39, 59, 49)');
+    assert.equal(await ev('getComputedStyle(appView).backgroundColor'),'rgb(8, 9, 9)');
     assert.equal(await ev('getComputedStyle(document.querySelector(".city-panorama img")).filter'),'none');
     assert.match(await ev('getComputedStyle(document.querySelector(".city-blur")).maskImage'),/gradient/);
     await ev('document.getElementById("appView").scrollTo({top:0,behavior:"instant"})');
     await shot('ville-corti-'+width);
     assert.equal(await ev('document.querySelector("#cortiPlaces")'),null);
     assert.ok(await ev('document.querySelector("#cityDetail .city-gallery img") !== null'));
+    await until('!!document.querySelector(".flex-carousel canvas")');
+    await ev('document.querySelector(".city-gallery").scrollIntoView({block:"center",behavior:"instant"})');
+    assert.equal(await ev('document.querySelector(".city-gallery :is(figcaption,.gallery-controls)")'),null);
+    await ev('document.querySelector(".flex-carousel").focus({preventScroll:true})');
+    await send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
+    await until('!document.querySelector(".city-gallery figure:nth-child(2)").hidden');
+    await ev('new Promise(resolve=>setTimeout(resolve,700))');
+    await shot('gallery-'+width);
+    if (width === 390) {
+      const center = await ev('(()=>{const r=document.querySelector(".flex-carousel").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');
+      await drag({x:center.x+70,y:center.y},{x:center.x-70,y:center.y});
+      await until('!document.querySelector(".city-gallery figure:nth-child(3)").hidden');
+      await ev('new Promise(resolve=>setTimeout(resolve,900))');
+      await drag(center,center);
+      await until('document.querySelector(".flex-carousel").getAttribute("aria-pressed")==="true"');
+      await shot('gallery-focus-mobile');
+    }
     assert.equal(await ev('document.querySelectorAll("#page-home .destination-card").length'),0);
     for(const page of ['explore','listen','profile']){if(page==='listen')await openListen();else if(page==='profile')await openProfile();else await click('tab-'+page);assert.equal(await ev('document.getElementById("appView").scrollWidth>innerWidth'),false);await shot(page+'-'+width);}
 
@@ -501,7 +523,7 @@ try {
   assert.equal(await ev('document.getElementById("pseudoInput").value'),'Brouillon local');await input('pseudoInput','Lisandra Corti');await click('saveProfileButton');
   // A separate configured run exercises actual auth/REST/Storage HTTP boundaries.
   withAuth = true; await ev('localStorage.clear()'); await nav(); await openProfile();
-  await click('createAccountButton'); await input('emailInput','lisandra@example.com'); await input('passwordInput','password-fixture'); await click('authSubmit');
+  await click('createAccountButton'); await shot('signup-mobile'); await input('emailInput','lisandra@example.com'); await input('passwordInput','password-fixture'); await click('authSubmit');
   await until('document.getElementById("authMessage").textContent.includes("messagerie")');
   assert.equal(await ev('document.getElementById("onboardingAuth").hidden'),false);
   await click('authSwitch'); await input('passwordInput','wrong'); await click('authSubmit');
@@ -526,6 +548,7 @@ try {
   await until('!document.getElementById("saveProfileButton").disabled');
   assert.equal(storedProfile.avatar,'montagne'); assert.equal(storedProfile.photo_path,null);
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+  assert.equal(await ev('[...document.querySelectorAll(".aurora span")].every(light => getComputedStyle(light).animationName === "none")'),true);
   assert.equal(await ev(`import(new URL('memoria/type-writer.js?v=1',document.baseURI)).then(({createTypewriter})=>{const title=document.createElement('h2');document.body.append(title);const effect=createTypewriter(title,{text:'Texte fixe'});const ok=title.dataset.typing==='complete'&&title.querySelector('.typewriter-current').textContent==='Texte fixe';effect.destroy();title.remove();return ok;})`),true);
 
   assert.equal(await ev('getComputedStyle(document.getElementById("appView")).scrollBehavior'),'auto');

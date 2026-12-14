@@ -1,14 +1,14 @@
 import { CITIES, findCity } from '../content/cities.js?v=51';
-import { cityCards, cityDetail, cityURL, walkDetail, walkURL, createCoastalMap } from './destinations.js?v=55';
-import { createAvatarPicker } from './avatar-picker.js?v=1';
+import { cityCards, cityDetail, cityURL, walkDetail, walkURL, createCoastalMap } from './destinations.js?v=56';
+import { createAvatarPicker } from './avatar-picker.js?v=2';
 import { createStackPanel } from './stack-panel.js?v=1';
-import { createProfileDropdown } from './profile-dropdown.js?v=2';
+import { createProfileDropdown } from './profile-dropdown.js?v=3';
 import { createAccount, validatePhoto, validatePseudo } from './account.js?v=46';
 import { AVATARS, renderAvatar } from './avatars.js?v=33';
 import { createTabNavigation } from './navigation.js?v=33';
 import { cropGeometry, zoomCrop } from './photo-crop.js?v=33';
 import { CORTE_PHOTOS } from '../content/corte.js?v=33';
-import { createImmersiveMap } from './immersive-map.js?v=55';
+import { createImmersiveMap } from './immersive-map.js?v=56';
 
 import { createPageMotion } from './motion.js?v=46';
 
@@ -25,6 +25,7 @@ export function createShell(experience, step) {
   const tabs = ['home', 'route', 'explore'];
   const pages = [...tabs, 'city', 'walk', 'listen', 'profile'];
   const parentTab = () => tabs.includes(page) ? page : ['city','walk'].includes(page) ? 'explore' : 'home';
+  let disposeGallery;
   let activeCity = CITIES[0], mapCity = CITIES[0], walkIndex = 0;
   let applyingLocation = false, appliedHash = null;
   const scrollPositions = new Map();
@@ -36,19 +37,19 @@ export function createShell(experience, step) {
     </header>
     <section id="page-home" class="app-page travel-home" aria-labelledby="homeTitle">
       <article class="island-hero">
-        <img class="island-photo" src="assets/photos/corti-paysage.jpg" alt="La citadelle de Corti au-dessus des toits de la ville haute" fetchpriority="high">
-        <div class="island-copy"><p id="greeting" class="travel-kicker">Bonghjornu.</p><h1 id="homeTitle">La Corse,<br><em>à pied.</em></h1>
-          <p>Des ruelles de Corti aux quais de Bastìa, découvrez l’île à travers ses lieux et ses récits.</p>
-          <a class="travel-cta" href="#parcourir" data-page="explore">Parcourir les villes ${icon('arrow')}</a>
-        </div><a class="hero-location" href="#ville/corti">${icon('pin')} Citadelle de Corti</a>
+        <img class="island-photo" src="assets/photos/corti-paysage-4k.jpg" srcset="assets/photos/corte-citadelle.jpg 1280w, assets/photos/corti-paysage-4k.jpg 3840w" alt="La citadelle de Corti sur son promontoire rocheux" fetchpriority="high">
+        <div class="island-copy"><p id="greeting" class="travel-kicker">Bonghjornu.</p><h1 id="homeTitle">La Corse,<br>à pied.</h1>
+          <p>Suivez les voix de Corti au fil des ruelles.</p>
+          <a class="travel-cta" href="#parcourir" data-page="explore">Parcourir ${icon('arrow')}</a>
+        </div>
       </article>
-      <article id="resumeCard" class="resume-card" hidden><span class="resume-thumbnail" aria-hidden="true">${icon('route')}</span><div><h2>Votre visite à Corti</h2><p id="resumeDescription"></p><progress id="resumeProgress" max="5" value="0" aria-label="Repères consultés à l’IUT"></progress></div><button id="resumeButton" class="primary" type="button">Reprendre ${icon('arrow')}</button></article>
-      <div class="home-tools"><a href="#ecouter" data-page="listen"><span class="utility-icon">${icon('listen')}</span><span><strong>Les récits de Corti</strong><small>Écouter les voix du campus</small></span>${icon('arrow')}</a>
-      <a href="#carte" data-page="route"><span class="utility-icon">${icon('map')}</span><span><strong>La carte de Corti</strong><small>Retrouver les lieux de la visite</small></span>${icon('arrow')}</a></div>
+
     </section>
     <section id="page-explore" class="app-page explore-page" hidden aria-labelledby="exploreTitle">
       <h1 id="exploreTitle">Villes à découvrir</h1>
       ${cityCards()}
+      <a class="explore-listen" href="#ecouter" data-page="listen">Écouter les récits de Corti</a>
+      <article id="resumeCard" class="resume-card" hidden><span class="resume-thumbnail" aria-hidden="true">${icon('route')}</span><div><h2>Votre visite à Corti</h2><p id="resumeDescription"></p><progress id="resumeProgress" max="5" value="0" aria-label="Repères consultés à l’IUT"></progress></div><button id="resumeButton" class="primary" type="button">Reprendre ${icon('arrow')}</button></article>
     </section>
     <section id="page-city" class="app-page city-page" hidden aria-labelledby="cityTitle">
       <div id="cityDetail"></div>
@@ -72,13 +73,20 @@ export function createShell(experience, step) {
   dock.innerHTML = `<nav class="journey-nav app-nav" aria-label="Navigation principale">${[['home','Accueil','home'],['route','Carte','map'],['explore','Parcourir','discover']].map(([id,label,symbol]) => `<button id="tab-${id}" class="journey-item" data-page="${id}" type="button">${symbol ? icon(symbol) : '<span data-profile-avatar class="avatar nav-avatar"></span>'}<span>${label}</span></button>`).join('')}</nav>`;
   root.appendChild(dock);
   const overlay = document.createElement('section'); overlay.id = 'onboarding'; overlay.className = 'onboarding'; overlay.dataset.ui = ''; overlay.hidden = true;
-  overlay.innerHTML = `<div class="onboarding-brand">${brandLogo}</div><div id="onboardingWelcome" class="onboarding-screen"><span class="welcome-medallion">${icon('discover')}</span><h1>Bienvenue<br>en Corse.</h1><p class="onboarding-lead">Retrouvez vos récits et votre progression d’une visite à l’autre.</p><div class="onboarding-actions"><button id="signupButton" class="primary">Créer mon profil ${icon('arrow')}</button><button id="createAccountButton" hidden>Créer un compte connecté</button><button id="signinButton">J’ai déjà un compte</button><button id="guestButton" class="text-button">Continuer ma visite</button></div><p class="small-note">Un pseudo, une image, et votre découverte peut commencer.<br>Le profil invité est conservé sur cet appareil.</p></div>
-    <div id="onboardingAuth" class="onboarding-screen" hidden><button id="authBack" class="text-button">← Retour</button><p class="eyebrow">01 / VOTRE CONNEXION</p><h1 id="authTitle">Créer mon compte</h1><p id="authDescription" class="onboarding-lead"></p><form id="authForm" novalidate><label for="emailInput">Adresse e-mail</label><input id="emailInput" name="email" type="email" autocomplete="email" required aria-describedby="authMessage" placeholder="vous@exemple.fr"><label for="passwordInput">Mot de passe</label><input id="passwordInput" name="password" type="password" autocomplete="new-password" required aria-describedby="authMessage"><p class="small-note" id="passwordHelp">Au moins 8 caractères.</p><p id="authMessage" class="form-message" role="status" aria-live="polite"></p><button id="authSubmit" class="primary" type="submit">Créer mon compte</button></form><button id="authSwitch" class="text-button">J’ai déjà un compte</button><button id="authGuest" class="text-button">Découvrir en invité</button></div>
-    <div id="onboardingSetup" class="onboarding-screen setup-screen" hidden><p class="eyebrow">02 / UN PROFIL QUI VOUS RESSEMBLE</p><h1>Et vous,<br>comment vous appelez-vous ?</h1><p id="setupModeNote" class="small-note"></p><div id="setupEditorHome"></div></div><p id="onboardingStatus" class="form-message" role="status" aria-live="polite"></p>`;
+  overlay.innerHTML = `<div class="onboarding-brand">${brandLogo}</div><div id="onboardingWelcome" class="onboarding-screen"><p class="eyebrow">Memoria Corti</p><h1>Bienvenue<br>en Corse.</h1><p class="onboarding-lead">Choisissez comment retrouver votre parcours.</p><div class="onboarding-actions"><button id="signupButton" class="primary">Créer un profil local ${icon('arrow')}</button><button id="createAccountButton" hidden>Créer un compte connecté</button><button id="signinButton">J’ai déjà un compte</button><button id="guestButton" class="text-button">Continuer sans modifier mon profil</button></div><p class="small-note">Votre profil local et votre progression restent sur cet appareil.</p></div>
+    <div id="onboardingAuth" class="onboarding-screen" hidden><button id="authBack" class="text-button">← Retour</button><h1 id="authTitle">Créer mon compte</h1><p id="authDescription" class="onboarding-lead"></p><form id="authForm" novalidate><label for="emailInput">Adresse e-mail</label><input id="emailInput" name="email" type="email" autocomplete="email" required aria-describedby="authMessage" placeholder="vous@exemple.fr"><label for="passwordInput">Mot de passe</label><input id="passwordInput" name="password" type="password" autocomplete="new-password" required aria-describedby="authMessage"><p class="small-note" id="passwordHelp">Au moins 8 caractères.</p><p id="authMessage" class="form-message" role="status" aria-live="polite"></p><button id="authSubmit" class="primary" type="submit">Créer mon compte</button></form><button id="authSwitch" class="text-button">J’ai déjà un compte</button><button id="authGuest" class="text-button">Découvrir en invité</button></div>
+    <div id="onboardingSetup" class="onboarding-screen setup-screen" hidden><button id="setupBack" class="text-button" type="button">← Retour</button><h1>Votre profil</h1><p id="setupModeNote" class="small-note"></p><div id="setupEditorHome"></div></div><p id="onboardingStatus" class="form-message" role="status" aria-live="polite"></p>`;
   root.appendChild(overlay);
+  const lights = document.createElement('div');
+  lights.className = 'aurora';
+  lights.setAttribute('aria-hidden', 'true');
+  lights.innerHTML = '<span></span><span></span><span></span>';
+  for (const host of [app, overlay, el('homeView'), app.querySelector('.island-hero')]) {
+    host.prepend(lights.cloneNode(true));
+  }
   const coastalMap = createCoastalMap(el('coastalMap'));
   const form = document.createElement('form'); form.id = 'profileForm'; form.noValidate = true;
-  form.innerHTML = `<label for="pseudoInput">Votre pseudo</label><input id="pseudoInput" name="pseudo" type="text" minlength="3" maxlength="24" autocomplete="nickname" required placeholder="Votre prénom ou votre pseudo" aria-describedby="pseudoHelp profileMessage"><p id="pseudoHelp" class="small-note">3 à 24 caractères. Votre adresse e-mail ne sera pas affichée.</p><fieldset><legend>Choisissez votre avatar</legend><div id="avatarChoices" class="avatar-grid"></div></fieldset><div class="photo-import"><label for="photoInput" class="upload-button">Importer ma photo ${icon('arrow')}</label><input id="photoInput" class="sr-only" type="file" accept="image/jpeg,image/png,image/webp"><p class="small-note">JPEG, PNG ou WebP · 5 Mo maximum.<br>Recadrez votre photo avant de la confirmer.</p></div><div class="selected-avatar"><span class="avatar avatar-preview" id="profilePreview"></span><span id="avatarSelectionLabel" class="small-note"></span><button id="removePhotoButton" type="button" hidden>Revenir à un avatar</button></div><p id="profileMessage" class="form-message" role="status" aria-live="polite"></p><button id="saveProfileButton" class="primary" type="submit">Enregistrer mon profil</button>`;
+  form.innerHTML = `<label for="pseudoInput">Votre pseudo</label><input id="pseudoInput" name="pseudo" type="text" minlength="3" maxlength="24" autocomplete="nickname" required placeholder="Votre prénom ou votre pseudo" aria-describedby="pseudoHelp profileMessage"><p id="pseudoHelp" class="small-note">3 à 24 caractères.</p><fieldset><legend>Choisissez votre avatar</legend><div id="avatarChoices" class="avatar-grid"></div></fieldset><div class="photo-import"><label for="photoInput" class="upload-button">Importer ma photo ${icon('arrow')}</label><input id="photoInput" class="sr-only" type="file" accept="image/jpeg,image/png,image/webp"><p class="small-note">JPEG, PNG ou WebP · 5 Mo maximum</p></div><div class="selected-avatar"><span class="avatar avatar-preview" id="profilePreview"></span><span id="avatarSelectionLabel" class="small-note"></span><button id="removePhotoButton" type="button" hidden>Revenir à un avatar</button></div><p id="profileMessage" class="form-message" role="status" aria-live="polite"></p><button id="saveProfileButton" class="primary" type="submit">Enregistrer mon profil</button>`;
   const avatarPicker = createAvatarPicker(form);
   el('profileEditorHome').appendChild(form);
   const settingsHost = document.createElement('div'); settingsHost.id = 'profileSettings';
@@ -190,8 +198,16 @@ export function createShell(experience, step) {
     if (previousPage !== next) experience.collapsePlayer();
     if (!inStep && !app.hidden) scrollPositions.set(page, app.scrollTop);
     cityMap?.deactivate();
+    disposeGallery?.();
+    disposeGallery = null;
     if (next === 'city') {
       el('cityDetail').innerHTML = cityDetail(activeCity);
+      const gallery = el('cityDetail').querySelector('.city-gallery');
+      if (gallery && activeCity.photos.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        import('./flex-carousel.js?v=2').then(({ mountGallery }) => {
+          if (gallery.isConnected && page === 'city') disposeGallery = mountGallery(gallery);
+        }).catch(error => console.warn('Galerie statique', error));
+      }
     }
     if (next === 'walk') el('page-walk').innerHTML = walkDetail(activeCity,walkIndex);
     if (next === 'route') mapCity = CITIES[0];
@@ -313,12 +329,13 @@ export function createShell(experience, step) {
     for (const id of ['onboardingWelcome','onboardingAuth','onboardingSetup']) el(id).hidden = id !== 'onboardingWelcome';
     el('createAccountButton').hidden = !state.configured;
     el('signinButton').textContent = state.configured ? 'J’ai déjà un compte' : 'À propos des comptes connectés';
-    message('onboardingStatus', ''); el('signupButton').focus();
+    message('onboardingStatus', ''); el('guestButton').textContent = state.profile.pseudo ? 'Continuer ma visite' : 'Continuer sans profil';
+    el('signupButton').focus({ preventScroll:true }); overlay.scrollTop = 0;
   }
   function openAuth(mode) {
     authMode = mode; overlay.hidden = false; app.inert = true; dock.hidden = true;
     el('onboardingWelcome').hidden = true; el('onboardingAuth').hidden = false; el('onboardingSetup').hidden = true;
-    const signup = mode === 'signup'; el('authTitle').textContent = signup ? 'Créer mon compte' : 'Heureux de vous retrouver.';
+    const signup = mode === 'signup'; el('authTitle').textContent = signup ? 'Créer mon compte' : 'Se connecter';
     el('authSubmit').textContent = signup ? 'Créer mon compte' : 'Se connecter'; el('authSwitch').textContent = signup ? 'J’ai déjà un compte' : 'Créer un compte';
     el('authDescription').textContent = state.configured ? 'Retrouvez votre profil et votre parcours lors de vos prochaines connexions.' : 'La connexion sera bientôt disponible. Vous pouvez déjà découvrir les villes en invité sur cet appareil.';
     el('authForm').hidden = !state.configured; el('authSwitch').hidden = !state.configured;
@@ -326,14 +343,15 @@ export function createShell(experience, step) {
     else el('authGuest').textContent = 'Découvrir en invité';
     el('authSubmit').disabled = !state.configured; el('emailInput').disabled = !state.configured; el('passwordInput').disabled = !state.configured;
     el('passwordInput').autocomplete = signup ? 'new-password' : 'current-password'; el('passwordInput').value = ''; el('passwordHelp').hidden = !signup;
-    message('authMessage', ''); (state.configured ? el('emailInput') : el('authGuest')).focus();
+    message('authMessage', ''); (state.configured ? el('emailInput') : el('authGuest')).focus({ preventScroll:true }); overlay.scrollTop = 0;
   }
   function openSetup() {
     settingUp = true; overlay.hidden = false; app.inert = true; dock.hidden = true; el('experienceDock').hidden = true;
     el('onboardingWelcome').hidden = true; el('onboardingAuth').hidden = true; el('onboardingSetup').hidden = false;
     el('setupEditorHome').appendChild(form); draft = { ...state.profile }; fillEditor();
-    el('setupModeNote').textContent = state.connected ? 'Compte connecté. Choisissez votre pseudo et votre image.' : 'Mode invité : votre pseudo, votre image et votre progression resteront sur cet appareil. Ce n’est pas un compte connecté.';
-    el('pseudoInput').focus();
+    el('setupBack').hidden = state.connected;
+    el('setupModeNote').textContent = state.connected ? 'Personnalisez votre compte connecté.' : 'En mode invité, votre profil et votre progression restent sur cet appareil.';
+    el('pseudoInput').focus({ preventScroll:true }); overlay.scrollTop = 0;
   }
   function completeOnboarding() {
     profileSettings.reset();
@@ -341,6 +359,7 @@ export function createShell(experience, step) {
     settingUp = false; profileEditorLoaded = false; profileReturn = null; overlay.hidden = true; app.inert = false; el('homeView').inert = false; el('profileEditorHome').appendChild(form);
     applyLocation(readLocation(), true); renderProfile();
   }
+  el('setupBack').addEventListener('click', openWelcome);
   el('signupButton').addEventListener('click', openSetup);
   el('createAccountButton').addEventListener('click', () => openAuth('signup'));
   el('signinButton').addEventListener('click', () => openAuth('signin'));
