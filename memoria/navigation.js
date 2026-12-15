@@ -19,7 +19,13 @@ export function createTabNavigation({ nav, view, pages, getPage, navigate, canNa
     zoom.append(copy);
   }
   pill.append(zoom);
-  nav.append(row, pill);
+  // Slide a fixed cutout over the row. Its inverse translation keeps the buttons stationary.
+  const mask = document.createElement('div');
+  mask.className = 'nav-cutout';
+  mask.append(row);
+  nav.append(mask, pill);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let lastCenter, lastWidth, stretch;
 
   let gesture = null, suppressClickUntil = 0;
   function mark(page, pointerX) {
@@ -30,10 +36,27 @@ export function createTabNavigation({ nav, view, pages, getPage, navigate, canNa
     const half = rect.width / 2;
     const center = pointerX === undefined ? rect.left + half - bounds.left
       : Math.max(half, Math.min(bounds.width - half, pointerX - bounds.left));
-    nav.style.setProperty('--lens-half', half + 'px');
+    const resized = lastWidth !== bounds.width;
+    if (!resized && Math.abs(center - lastCenter) < .01) return;
+    if (resized) {
+      nav.style.setProperty('--lens-half', (half + 3) + 'px');
+      zoom.style.width = bounds.width + 'px';
+    }
     nav.style.setProperty('--lens-x', center + 'px');
-    nav.style.setProperty('--lens-trail', center + 'px');
-    zoom.style.width = bounds.width + 'px';
+    if (resized) {
+      // A resize changes the coordinate system, so align all layers immediately.
+      for (const layer of [mask, row, pill, zoom]) {
+        for (const motion of layer.getAnimations()) if (motion.transitionProperty === 'translate') motion.finish();
+      }
+    } else if (pointerX === undefined && !reduced.matches && pill.animate) {
+      const currentScale = getComputedStyle(pill).scale;
+      stretch?.cancel();
+      stretch = pill.animate([
+        { scale:currentScale }, { scale:'1.05 1', offset:.38 }, { scale:'1 1' }
+      ], { duration:520, easing:'ease-in-out' });
+    }
+    lastCenter = center;
+    lastWidth = bounds.width;
   }
   function sync() { if (!gesture?.dragged) mark(getPage()); }
   function clear() { gesture = null; nav.classList.remove('is-dragging'); view.classList.remove('is-swiping'); sync(); }

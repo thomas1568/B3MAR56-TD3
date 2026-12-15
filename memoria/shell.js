@@ -5,7 +5,7 @@ import { createStackPanel } from './stack-panel.js?v=1';
 import { createProfileDropdown } from './profile-dropdown.js?v=3';
 import { createAccount, validatePhoto, validatePseudo } from './account.js?v=46';
 import { AVATARS, renderAvatar } from './avatars.js?v=33';
-import { createTabNavigation } from './navigation.js?v=34';
+import { createTabNavigation } from './navigation.js?v=36';
 import { cropGeometry, zoomCrop } from './photo-crop.js?v=33';
 import { CORTE_PHOTOS } from '../content/corte.js?v=33';
 import { createImmersiveMap } from './immersive-map.js?v=56';
@@ -227,7 +227,9 @@ export function createShell(experience, step) {
     if (focus) { const title = next === 'route' && mapCity.id !== 'corti' ? el('coastalMap').querySelector('h2') : el('page-' + next).querySelector('h1'); title.tabIndex = -1; title.focus({ preventScroll: true }); }
     if (history && !applyingLocation && (previousPage !== next || wasInStep || !location.hash)) writeLocation(next);
     tabNavigation?.sync(); pageMotion?.refresh();
-    if (previousPage !== next || wasInStep) tabNavigation?.animate(el('page-' + next), pages.indexOf(next) >= pages.indexOf(previousPage) ? 1 : -1);
+    // Keep the map and photo grids stationary while the dock glides between tabs.
+    const switchingTabs = tabs.includes(previousPage) && tabs.includes(next);
+    if (wasInStep || (previousPage !== next && !switchingTabs)) tabNavigation?.animate(el('page-' + next), pages.indexOf(next) >= pages.indexOf(previousPage) ? 1 : -1);
   }
   function stepVisibility() { if (!inStep) { stepOrigin = page; scrollPositions.set(page, app.scrollTop); } cityMap?.deactivate(); back.textContent = '← ' + ({home:'Accueil',explore:'Parcourir',city:activeCity.name,walk:activeCity.name,route:'Carte',listen:'Écouter',profile:'Profil'}[stepOrigin]); inStep = true; app.hidden = true; dock.hidden = true; el('homeView').hidden = false; el('experienceDock').hidden = false; }
   function startStep(resume = false) {
