@@ -2,14 +2,38 @@
 // movement stays with the browser. No gestures are installed in the AR scene.
 export function createTabNavigation({ nav, view, pages, getPage, navigate, canNavigate = () => true }) {
   nav.classList.add('gliding-nav');
-  const pill = document.createElement('span'); pill.className = 'nav-active-pill'; pill.setAttribute('aria-hidden', 'true'); nav.prepend(pill);
   const buttons = [...nav.querySelectorAll('[data-page]')];
+  const row = document.createElement('div');
+  row.className = 'nav-row';
+  row.append(...buttons);
+  const pill = document.createElement('div');
+  pill.className = 'nav-active-pill';
+  pill.setAttribute('aria-hidden', 'true');
+  pill.inert = true;
+  const zoom = document.createElement('div');
+  zoom.className = 'nav-row';
+  for (const button of buttons) {
+    const copy = document.createElement('span');
+    copy.className = 'journey-item';
+    copy.append(...Array.from(button.children, child => child.cloneNode(true)));
+    zoom.append(copy);
+  }
+  pill.append(zoom);
+  nav.append(row, pill);
+
   let gesture = null, suppressClickUntil = 0;
-  function mark(page) {
-    const button = buttons.find(node => node.dataset.page === page); if (!button || !nav.getClientRects().length) return;
-    pill.style.width = button.offsetWidth + 'px'; pill.style.height = button.offsetHeight + 'px';
-    pill.style.transform = `translate(${button.offsetLeft}px, ${button.offsetTop}px)`;
-    for (const node of buttons) node.classList.toggle('is-preview', node === button);
+  function mark(page, pointerX) {
+    const button = buttons.find(node => node.dataset.page === page);
+    if (!button || !nav.getClientRects().length) return;
+    const bounds = row.getBoundingClientRect();
+    const rect = button.getBoundingClientRect();
+    const half = rect.width / 2;
+    const center = pointerX === undefined ? rect.left + half - bounds.left
+      : Math.max(half, Math.min(bounds.width - half, pointerX - bounds.left));
+    nav.style.setProperty('--lens-half', half + 'px');
+    nav.style.setProperty('--lens-x', center + 'px');
+    nav.style.setProperty('--lens-trail', center + 'px');
+    zoom.style.width = bounds.width + 'px';
   }
   function sync() { if (!gesture?.dragged) mark(getPage()); }
   function clear() { gesture = null; nav.classList.remove('is-dragging'); view.classList.remove('is-swiping'); sync(); }
@@ -36,7 +60,7 @@ export function createTabNavigation({ nav, view, pages, getPage, navigate, canNa
         const ar = a.getBoundingClientRect(), br = b.getBoundingClientRect();
         return Math.abs(event.clientX - ar.left - ar.width / 2) < Math.abs(event.clientX - br.left - br.width / 2) ? a : b;
       });
-      gesture.target = closest.dataset.page; mark(gesture.target);
+      gesture.target = closest.dataset.page; mark(gesture.target, event.clientX);
     } else {
       const index = pages.indexOf(getPage()), direction = dx < 0 ? 1 : -1;
       gesture.target = Math.abs(dx) >= Math.min(72, view.clientWidth * .18) ? pages[Math.max(0, Math.min(pages.length - 1, index + direction))] : getPage();
